@@ -52,11 +52,31 @@
   {
     "claim_id": "kin_clm_6",
     "claim": "[REMOVED]",
-    "claim_type": "interpreted",
+    "claim_type": "observed",
     "evidence_refs": ["[REMOVED]", "[REMOVED]"],
-    "source": "KVM8 depth-tie run 2026-09-30 (FI-003)",
-    "confidence": "UNKNOWN",
+    "source": "Arif enterprise resolution 2026-09-30 (enterprise files not locally readable on KVM8 — RELAY class)",
+    "confidence": "HIGH",
+    "valid_until": "2030-12-31",
+    "forbidden_uses": ["depth_targeting_from_roster_3200", "average_the_two_TDs"]
+  },
+  {
+    "claim_id": "kin_clm_7",
+    "claim": "[REMOVED]",
+    "claim_type": "observed",
+    "evidence_refs": ["[REMOVED]", "[REMOVED]", "[REMOVED]"],
+    "source": "Arif enterprise resolution 2026-09-30 (RELAY class)",
+    "confidence": "HIGH",
+    "valid_until": "2030-12-31",
+    "forbidden_uses": ["treat_rotan_picks_as_der_model"]
+  },
+  {
+    "claim_id": "kin_clm_8",
+    "claim": "[REMOVED]",
+    "claim_type": "interpreted",
+    "evidence_refs": ["kin_clm_7", "kin_clm_6"],
+    "source": "Arif enterprise analysis + FI-003 alignment run 2026-09-30",
+    "confidence": "MED",
     "valid_until": "2027-03-31",
-    "forbidden_uses": ["depth_targeting", "average_the_two_TDs"]
+    "forbidden_uses": ["call_rotan_pay_IVC_without_age_qualifier", "seal_SENJA_age_before_SRU_decision"]
   }
 ]
