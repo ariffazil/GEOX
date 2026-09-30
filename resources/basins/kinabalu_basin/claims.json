@@ -48,5 +48,15 @@
     "confidence": "low",
     "valid_until": "2027-06-30",
     "forbidden_uses": ["plan_view_map_assertion", "drilling_decision"]
+  },
+  {
+    "claim_id": "kin_clm_6",
+    "claim": "[REMOVED]",
+    "claim_type": "interpreted",
+    "evidence_refs": ["[REMOVED]", "[REMOVED]"],
+    "source": "KVM8 depth-tie run 2026-09-30 (FI-003)",
+    "confidence": "UNKNOWN",
+    "valid_until": "2027-03-31",
+    "forbidden_uses": ["depth_targeting", "average_the_two_TDs"]
   }
 ]
