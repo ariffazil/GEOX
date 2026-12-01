@@ -7847,9 +7847,21 @@ def register_tools_on(mcp):
             except Exception as _exc:
                 _smoke_failures[_tool_k] = f"{_mod_path}: {_exc}"
 
-        _smoke_pass = len(_smoke_failures) == 0
+        # 2026-12-01: import smoke is necessary, not sufficient. `geox_claim` imported
+        # perfectly for 20 days while its body raised NameError (missing `import os`).
+        # Static liveness (ruff F821 + reachability) witnesses the code a call would hit.
+        import asyncio as _asyncio
+
+        from geox_mcp.static_liveness import static_liveness as _static_liveness
+
+        _static = await _asyncio.to_thread(_static_liveness)
+
+        _smoke_pass = len(_smoke_failures) == 0 and _static["state"] != "FAIL"
         _status = "healthy" if _smoke_pass else "degraded"
-        _verdict = "REGISTRY_PASS" if _smoke_pass else "SMOKE_FAIL"
+        if _static["state"] == "FAIL":
+            _verdict = "STATIC_LIVENESS_FAIL"
+        else:
+            _verdict = "REGISTRY_PASS" if _smoke_pass else "SMOKE_FAIL"
 
         # Phase B observability health metrics (source_sha vs deployed_sha, telemetry p50/p95/tokens/errors)
         from geox.obs import current_git_sha as _obs_git_sha, summarize_telemetry as _obs_summary
@@ -7876,6 +7888,7 @@ def register_tools_on(mcp):
                 "passed": _smoke_pass,
                 "modules_tested": len(_TOOL_MODULE_MAP),
                 "failures": _smoke_failures,
+                "static_liveness": _static,
             },
             "verdict": _verdict,
             "session_id": session_id,
