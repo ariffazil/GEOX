@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -349,14 +350,13 @@ async def geox_claim_validate(
     Returns:
         Validation result with schema compliance status.
     """
-    if not _get_memory_store:
+    store = _get_memory_store()
+    if store is None:
         return {
             "status": "UNAVAILABLE",
             "message": "EarthMemoryStore not available — validation skipped",
             "claim_id": claim_id,
         }
-
-    store = _get_memory_store()
     try:
         store.validate_claim(claim_id)
         return {
@@ -942,14 +942,14 @@ async def geox_claim_query(
     Returns:
         List of matching claims with full envelope data.
     """
-    if not _get_memory_store:
+    store = _get_memory_store()
+    if store is None:
         return {
             "status": "UNAVAILABLE",
             "message": "EarthMemoryStore not available",
             "results": [],
         }
 
-    store = _get_memory_store()
     results = []
 
     try:
