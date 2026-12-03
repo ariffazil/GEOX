@@ -1639,6 +1639,7 @@ def register_tools_on(mcp):
         macrostrat_mode: str = "macrostrat_units",
         lat: float | None = None,
         lng: float | None = None,
+        z: int = 8,
         age_ma: float | None = None,
         age_top_ma: float | None = None,
         age_bot_ma: float | None = None,
@@ -1697,6 +1698,7 @@ def register_tools_on(mcp):
                 "macrostrat_mode": macrostrat_mode,
                 "lat": lat,
                 "lng": lng,
+                "z": z,
                 "age_ma": age_ma,
                 "age_top_ma": age_top_ma,
                 "age_bot_ma": age_bot_ma,
@@ -7847,9 +7849,21 @@ def register_tools_on(mcp):
             except Exception as _exc:
                 _smoke_failures[_tool_k] = f"{_mod_path}: {_exc}"
 
-        _smoke_pass = len(_smoke_failures) == 0
+        # 2026-12-01: import smoke is necessary, not sufficient. `geox_claim` imported
+        # perfectly for 20 days while its body raised NameError (missing `import os`).
+        # Static liveness (ruff F821 + reachability) witnesses the code a call would hit.
+        import asyncio as _asyncio
+
+        from geox_mcp.static_liveness import static_liveness as _static_liveness
+
+        _static = await _asyncio.to_thread(_static_liveness)
+
+        _smoke_pass = len(_smoke_failures) == 0 and _static["state"] != "FAIL"
         _status = "healthy" if _smoke_pass else "degraded"
-        _verdict = "REGISTRY_PASS" if _smoke_pass else "SMOKE_FAIL"
+        if _static["state"] == "FAIL":
+            _verdict = "STATIC_LIVENESS_FAIL"
+        else:
+            _verdict = "REGISTRY_PASS" if _smoke_pass else "SMOKE_FAIL"
 
         return {
             "status": _status,
@@ -7865,6 +7879,7 @@ def register_tools_on(mcp):
                 "passed": _smoke_pass,
                 "modules_tested": len(_TOOL_MODULE_MAP),
                 "failures": _smoke_failures,
+                "static_liveness": _static,
             },
             "verdict": _verdict,
             "session_id": session_id,
