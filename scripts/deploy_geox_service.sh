@@ -97,8 +97,19 @@ counts=$(curl -s -m 15 -X POST "http://127.0.0.1:${PORT}/mcp" \
 say "live tools: $counts"
 [ "${counts:-0}" -gt 0 ] || rollback
 
-pub=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "$PUBLIC" || echo 000)
-say "public MCP: $pub"
+# Public probe retries. Measured 2026-12-03: 2 of 3 deploys got HTTP 429 from the
+# edge at t+6s (right after restart) and 200 by t+25s — the box's own federation
+# probes share the egress IP, so the first post-restart seconds sit in a shared
+# rate-limit bucket. A single-shot probe measures one packet, not reachability.
+# Exhausted retries is still a real outage → rollback (unchanged).
+pub=000; _pub_try=0
+while [ "$_pub_try" -lt 6 ]; do
+  _pub_try=$((_pub_try + 1))
+  pub=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "$PUBLIC" || echo 000)
+  [ "$pub" = "200" ] && break
+  sleep 4
+done
+say "public MCP: $pub (attempt $_pub_try/6)"
 [ "$pub" = "200" ] || rollback
 
 say "DEPLOYED ${TARGET:0:9} — service active, ${counts} tools, public ${pub}"
