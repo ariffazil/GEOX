@@ -110,7 +110,17 @@ returned **29 public tools** (90 registered incl. internal; `public_count` in
 **Deploy:** `scripts/deploy_geox_service.sh` is the ONLY deploy path. It checks out
 GitHub `origin/main` into `/opt/geox`, refuses on an incomplete tree, runs an import
 smoke **before** restart, then restarts and probes; on failure it rolls back to the last
-live commit. `--check` verifies without restarting.
+live commit. Full chain: completeness → import smoke (+ in-process `claims._get_memory_store()`)
+→ static liveness → restart → `tools/list` → **execution smoke** (`scripts/deploy_execution_smoke.py`,
+one deterministic local call per tool family, asset loading included) → public probe (6×/4 s).
+`--check` runs the pre-restart gates only.
+
+**Invariant (2026-12-03, physics_section scar):** importable ≠ registered ≠ callable ≠
+working. Surface checks cannot see a broken asset path — `35bc5f88` passed import, liveness,
+`tools/list`=29 and `/health` while `geox_model mode=physics_section` returned "Renderer script
+not found" for nine minutes. For any merge that relocates a package or changes a tool's mode
+contract, run the **full relevant test suite before restart**, not concurrently after. The
+execution smoke is the floor, not a substitute for the suite.
 
 **Publication (raw repo → GitHub):** `/root/scripts/mirror-cycle.sh /root/geox-push-mirror
 /root/GEOX https://github.com/ariffazil/GEOX main --legacy-filter-args --allow-rewrite`.
