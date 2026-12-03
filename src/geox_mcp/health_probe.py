@@ -28,6 +28,7 @@ from typing import Any
 import httpx
 
 from geox_mcp.registry import CANONICAL_PUBLIC_TOOLS
+from geox_mcp.static_liveness import static_liveness
 
 ARIFOS_HEALTH_URL = "http://127.0.0.1:8088/health"
 
@@ -187,19 +188,37 @@ async def probe_health_fields(
     timeout: float = 2.0,
 ) -> dict[str, Any]:
     """Return the organ's health as named, independently falsifiable fields."""
-    registry, kernel = await asyncio.gather(
+    registry, kernel, static = await asyncio.gather(
         _probe_registry(mcp_server),
         _probe_kernel(arifos_url, timeout),
+        asyncio.to_thread(static_liveness),
     )
 
     reasons = list(registry.pop("reasons")) + list(kernel.pop("reasons"))
     registry_state = registry["registry_state"]
     kernel_state = kernel["kernel_state"]
+    static_state = static["state"]
 
-    if registry_state == "PASS" and kernel_state == "healthy":
+    # Failure class 2026-12-01: a module can import cleanly, enumerate in the
+    # registry, and still raise NameError the moment a body executes. Static
+    # liveness (ruff F821 + reachability) is the witness that import smoke is not.
+    if static_state == "FAIL":
+        reasons.append(
+            _reason(
+                "static_liveness",
+                f"{static['errors_live']} live undefined name(s)",
+                "error",
+                "undefined name in reachable code — this is a guaranteed NameError when the tool is called: "
+                + ", ".join(f"{e['file']}:{e['line']} {e['name']}" for e in static["live"][:5]),
+            )
+        )
+
+    if registry_state == "PASS" and kernel_state == "healthy" and static_state != "FAIL":
         status, cause = "healthy", "NONE"
     elif registry_state == "FAIL":
         status, cause = "degraded", "REGISTRY"
+    elif static_state == "FAIL":
+        status, cause = "degraded", "STATIC_LIVENESS"
     elif registry_state == "UNKNOWN":
         status, cause = "degraded", "UNWITNESSED"
     else:
@@ -215,6 +234,7 @@ async def probe_health_fields(
         "registry_state": registry_state,
         "registry_source": registry["registry_source"],
         "registry_counts": registry["registry_counts"],
+        "static_liveness": static,
         "kernel_state": kernel_state,
         "kernel_verdict": kernel["kernel_verdict"],
         "kernel_status": kernel["kernel_status"],
