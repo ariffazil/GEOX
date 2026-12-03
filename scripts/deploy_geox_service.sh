@@ -58,7 +58,11 @@ import geox_mcp.server  # noqa: F401
 from geox_mcp.registry import public_tool_names
 n = len(public_tool_names())
 assert n > 0, "no public tools"
-print(f"[deploy] import OK — public tools {n}")
+# In-process execution witness for the authority-gated body import smoke cannot see:
+# geox_claim raised NameError 'os' for 20 days while this import stayed green.
+from geox_mcp.tools.claims import _get_memory_store as _gms
+_gms()  # touches os.environ["GEOX_EARTH_MEMORY_DB"] — the exact line that raised
+print(f"[deploy] import OK — public tools {n}; claims._get_memory_store() executed")
 PY
 ) || { [ -n "$PREV" ] && git -C "$PROD" checkout --detach "$PREV" >/dev/null 2>&1; die "import smoke failed"; }
 
@@ -96,6 +100,13 @@ counts=$(curl -s -m 15 -X POST "http://127.0.0.1:${PORT}/mcp" \
   | grep -o '"name":"geox_[a-z_0-9]*"' | sort -u | wc -l)
 say "live tools: $counts"
 [ "${counts:-0}" -gt 0 ] || rollback
+
+# ── 4b. EXECUTION smoke — importable ≠ registered ≠ callable ≠ working ────────
+# 2026-12-03: 35bc5f88 passed import, static liveness, tools/list=29 and /health,
+# then served geox_model.physics_section as "Renderer script not found" for nine
+# minutes. Each public tool family now does one small deterministic LOCAL piece of
+# real work (asset loading included). Calibrated PASS on a461ec73; FAILs on 35bc5f88.
+( "$VENV/bin/python" "$PROD/scripts/deploy_execution_smoke.py" --port "$PORT" ) || rollback
 
 # Public probe retries. Measured 2026-12-03: 2 of 3 deploys got HTTP 429 from the
 # edge at t+6s (right after restart) and 200 by t+25s — the box's own federation
