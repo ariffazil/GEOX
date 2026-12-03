@@ -45,7 +45,10 @@ git -C "$PROD" checkout --detach "$TARGET" >/dev/null
 [ "$(git -C "$PROD" rev-parse HEAD)" = "$TARGET" ] || die "prod HEAD != target"
 
 # ── 2. completeness (projection gate is not enough) ───────────────────────────
-for p in geox src/geox_mcp tools.json pyproject.toml src/geox_mcp/server.py; do
+# 2026-12-03: root geox/ was the legacy twin archived by forge/lifecycle-obs
+# (it shadowed src/geox on sys.path[0]). The live package is src/geox_mcp; the
+# Phase B observability package tools_wiring imports unconditionally is src/geox.
+for p in src/geox src/geox_mcp src/geox_mcp/static_liveness.py tools.json pyproject.toml src/geox_mcp/server.py; do
   [ -e "$PROD/$p" ] || die "incomplete tree: missing $p"
 done
 
@@ -58,6 +61,17 @@ assert n > 0, "no public tools"
 print(f"[deploy] import OK — public tools {n}")
 PY
 ) || { [ -n "$PREV" ] && git -C "$PROD" checkout --detach "$PREV" >/dev/null 2>&1; die "import smoke failed"; }
+
+# ── 3b. static liveness — undefined names a real call would execute ──────────
+# 2026-12-01: geox_claim raised NameError for 20 days (`os` never imported) while
+# import smoke stayed green — importing a module never executes a function body.
+# This probe keeps only F821 errors in reachable code (no annotations, no dead
+# tails). Deploy refuses rather than shipping a body that cannot run.
+( cd "$PROD" && "$VENV/bin/python" -m geox_mcp.static_liveness >/dev/null ) || {
+  [ -n "$PREV" ] && git -C "$PROD" checkout --detach "$PREV" >/dev/null 2>&1
+  die "static liveness failed (undefined name in reachable code)"
+}
+say "static liveness OK (no executable undefined names)"
 
 if [ "$MODE" = "--check" ]; then say "--check OK (no restart)"; exit 0; fi
 
