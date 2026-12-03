@@ -3617,6 +3617,9 @@ async def health_handler(request: Request) -> JSONResponse:
             "kernel_verdict": _health["kernel_verdict"],
             "kernel_floors_failing": _health["kernel_floors_failing"],
             "kernel_floors_unmeasured": _health["kernel_floors_unmeasured"],
+            # 2026-12-01: import smoke cannot witness a function body. This field is
+            # the reachability-filtered F821 witness (undefined names a call would hit).
+            "static_liveness": _health.get("static_liveness"),
             "dependency_state": _health["dependency_state"],
             "reasons": _health["reasons"],
             "service": "geox-unified",

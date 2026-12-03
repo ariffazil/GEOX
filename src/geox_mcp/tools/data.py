@@ -18,6 +18,7 @@ from geox_core.enums.statuses import (
 )
 from geox_mcp.tools._helpers import (
     CLAIM_STATES,
+    _artifact_exists,
     _artifact_store,
     _decode_upload_content,
     _detect_depth_unit,
@@ -93,6 +94,8 @@ async def geox_data_ingest_bundle(
     # P1.4: CRS handling — coordinate reference system of the source data
     source_crs: str = "unknown",
     depth_datum: str | None = None,
+    session_id: str | None = None,
+    actor_id: str | None = None,
 ) -> dict:
     """Lazy ingestion for LAS, CSV, Parquet, SEG-Y, and structural payloads.
     Also supports direct base64 upload and batch mode.
@@ -392,8 +395,8 @@ async def geox_data_ingest_bundle(
                 check_registry=_artifact_exists,
             )
 
-            actor_id = (arguments.get("actor_id") if isinstance(arguments, dict) else None) or "anonymous"
-            session_id = (arguments.get("session_id") if isinstance(arguments, dict) else None) or "anonymous"
+            actor_id = actor_id or "anonymous"
+            session_id = session_id or "anonymous"
 
             seal = seal_receipt(
                 tool="geox_data_ingest_bundle",
