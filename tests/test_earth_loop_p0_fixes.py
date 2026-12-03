@@ -26,7 +26,12 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-SECTION_SCRIPT = REPO / "geox" / "skills" / "subsurface" / "section" / "asas_malam_xs.py"
+# Layout-aware (2026-12-03): forge/lifecycle-obs moved the package root geox/ → src/geox/.
+_SECTION_CANDIDATES = (
+    REPO / "src" / "geox" / "skills" / "subsurface" / "section" / "asas_malam_xs.py",
+    REPO / "geox" / "skills" / "subsurface" / "section" / "asas_malam_xs.py",
+)
+SECTION_SCRIPT = next((p for p in _SECTION_CANDIDATES if p.exists()), _SECTION_CANDIDATES[0])
 
 
 # ── F1 / F1b ─────────────────────────────────────────────────────────────────

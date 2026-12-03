@@ -27,13 +27,31 @@ G_GRAVITY = 9.81  # m/s²
 RHO_SEDIMENT_INFILL = 2400.0  # kg/m³ (assumed)
 RHO_WATER_INFILL = 1030.0  # kg/m³ (assumed)
 
-_OPT_SECTION = Path("/opt/geox/geox/skills/subsurface/section/asas_malam_xs.py")
-_ROOT_SECTION = Path("/root/GEOX/geox/skills/subsurface/section/asas_malam_xs.py")
-_SECTION_SCRIPT = _OPT_SECTION if _OPT_SECTION.exists() else _ROOT_SECTION
+# ── Asset resolution (2026-12-03) ──────────────────────────────────────────────
+# Resolve from this file, never from a hardcoded machine path. Before this, the
+# pair was /opt/geox/geox/skills/… with a /root/GEOX/geox/skills/… fallback —
+# both assumed the pre-forge root layout. forge/lifecycle-obs moved the package
+# to src/geox/, so on the merged tree both absolutes were dead and physics_section
+# returned "Renderer script not found" in production (the raw-repo fallback was
+# also dead: that checkout had itself moved to the forge lineage).
+# Order: single-package tree first (src/geox), legacy root twin second (geox).
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
-_OPT_SPINE = Path("/opt/geox/okf/sabah-basin/kinabalu_event_spine.yaml")
-_ROOT_SPINE = Path("/root/GEOX/okf/sabah-basin/kinabalu_event_spine.yaml")
-_SPINE_YAML = _OPT_SPINE if _OPT_SPINE.exists() else _ROOT_SPINE
+
+def _first_existing(*candidates: Path) -> Path:
+    for p in candidates:
+        if p.exists():
+            return p
+    return candidates[0]
+
+
+_SECTION_SCRIPT = _first_existing(
+    _REPO_ROOT / "src" / "geox" / "skills" / "subsurface" / "section" / "asas_malam_xs.py",
+    _REPO_ROOT / "geox" / "skills" / "subsurface" / "section" / "asas_malam_xs.py",
+)
+_SPINE_YAML = _first_existing(
+    _REPO_ROOT / "okf" / "sabah-basin" / "kinabalu_event_spine.yaml",
+)
 _FORBIDDEN_STRINGS = ["Pekaka", "LL-1", "Megah", "Zoisit", "Nuri", "Rotan"]
 # 2026-10-06 (auditor fix #3): pattern-level gate — reserve figures + well-name shapes
 _FORBIDDEN_PATTERNS = [
