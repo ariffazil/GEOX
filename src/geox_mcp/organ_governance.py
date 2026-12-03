@@ -552,7 +552,10 @@ def _check_authority_gate(
                         f"Session only has {session_authority}. "
                         f"Re-initialize with arif_init(mode='init') and request higher authority."
                     ),
-                    "fix": "Call arif_init(mode='init', requested_authority='OPERATOR') for write access.",
+                    "fix": (
+                        f"Call arif_init(mode='init', requested_authority='{required}') "
+                        "for write access."
+                    ),
                 },
             },
         },
