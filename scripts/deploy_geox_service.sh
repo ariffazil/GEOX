@@ -60,9 +60,17 @@ n = len(public_tool_names())
 assert n > 0, "no public tools"
 # In-process execution witness for the authority-gated body import smoke cannot see:
 # geox_claim raised NameError 'os' for 20 days while this import stayed green.
+# _get_memory_store() is fail-closed: without the service env it raises a deliberate
+# RuntimeError AFTER the os.environ line — which is the proof that line executed.
+# A NameError here is the exact bug class and must propagate.
 from geox_mcp.tools.claims import _get_memory_store as _gms
-_gms()  # touches os.environ["GEOX_EARTH_MEMORY_DB"] — the exact line that raised
-print(f"[deploy] import OK — public tools {n}; claims._get_memory_store() executed")
+try:
+    _gms(); _witness = "store opened"
+except RuntimeError as _e:
+    if "GEOX_EARTH_MEMORY_DB" not in str(_e):
+        raise
+    _witness = "fail-closed (env unset) — os line executed"
+print(f"[deploy] import OK — public tools {n}; claims._get_memory_store(): {_witness}")
 PY
 ) || { [ -n "$PREV" ] && git -C "$PROD" checkout --detach "$PREV" >/dev/null 2>&1; die "import smoke failed"; }
 
