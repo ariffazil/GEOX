@@ -99,9 +99,7 @@ def estimate_toc_deltalogr(
     if resistivity_ohm_m is None or resistivity_ohm_m <= 0:
         raise ValueError(f"resistivity_ohm_m must be > 0 for ΔlogR (got {resistivity_ohm_m})")
     if baseline_resistivity <= 0 or baseline_sonic <= 0:
-        raise ValueError(
-            f"baseline_resistivity and baseline_sonic must be > 0 (got {baseline_resistivity}, {baseline_sonic})"
-        )
+        raise ValueError(f"baseline_resistivity and baseline_sonic must be > 0 (got {baseline_resistivity}, {baseline_sonic})")
     if sonic_us_ft is None:
         # The previous density→sonic conversion was not a published Passey form
         # (ρ=2.4 g/cc gave Δt≈1512 µs/ft). Refuse rather than invent a porosity track.

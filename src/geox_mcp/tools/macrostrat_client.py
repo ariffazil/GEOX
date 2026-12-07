@@ -385,8 +385,7 @@ class MacrostratClient:
         if units:
             coverage_class = "unit_polygon"
             explanation = (
-                "Unit-level polygons present — formation names, lithology and age "
-                "resolve from a measured stratigraphic column."
+                "Unit-level polygons present — formation names, lithology and age resolve from a measured stratigraphic column."
             )
         elif map_data:
             coverage_class = "map_polygon"
@@ -397,17 +396,14 @@ class MacrostratClient:
         else:
             coverage_class = "none"
             explanation = (
-                "No mapped bedrock at this point. Over ocean or outside every "
-                "mapped area — not a coverage failure of the query."
+                "No mapped bedrock at this point. Over ocean or outside every mapped area — not a coverage failure of the query."
             )
 
         map_unit: dict[str, Any] | None = None
         if map_data and isinstance(map_data[0], dict):
             first = map_data[0]
             map_unit = {
-                k: first.get(k)
-                for k in ("name", "lith", "t_age", "b_age", "best_int_name", "color", "source_id")
-                if k in first
+                k: first.get(k) for k in ("name", "lith", "t_age", "b_age", "best_int_name", "color", "source_id") if k in first
             }
 
         return {
@@ -530,8 +526,7 @@ class MacrostratClient:
         if has_columns and map_units_raw:
             coverage_class = "unit_polygon"
             coverage_explanation = (
-                "Unit-level polygons present — formation names, lithology and age "
-                "resolve from a measured stratigraphic column."
+                "Unit-level polygons present — formation names, lithology and age resolve from a measured stratigraphic column."
             )
         elif map_units_raw:
             coverage_class = "map_polygon"

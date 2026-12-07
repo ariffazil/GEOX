@@ -329,9 +329,7 @@ def classify_error(error: Exception, source_tool: str = None, source_organ: str 
         # (ANON) caller — internal paths, secrets in frames, and env values can
         # leak. Debug detail is emitted only when GEOX_DEBUG_TRACEBACK=1 (ops).
         "original_error": (
-            traceback.format_exc()
-            if (error.__traceback__ and os.environ.get("GEOX_DEBUG_TRACEBACK") == "1")
-            else None
+            traceback.format_exc() if (error.__traceback__ and os.environ.get("GEOX_DEBUG_TRACEBACK") == "1") else None
         ),
     }
 

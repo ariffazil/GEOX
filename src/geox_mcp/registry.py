@@ -82,21 +82,21 @@ CANONICAL_RUNTIME_TOOLS: list[str] = runtime_tool_names()
 # Phase C Consolidated Surface (<=15 canonical tools via mode= dispatch).
 # Backward-compatible LEGACY_ALIAS_MAP preserves all 29 legacy tool names.
 CONSOLIDATED_PUBLIC_TOOLS: list[str] = [
-    "geox_well",                # mode=ingest|qc|view|petro|pda (Appraisal/Development)
-    "geox_seismic",             # mode=register|extract|list|ingest|interpret|compute (Exploration)
-    "geox_basin",               # Exploration
-    "geox_deep_time",           # Exploration
-    "geox_map",                 # Exploration
-    "geox_spatial",             # Exploration
-    "geox_prospect",            # Exploration / Appraisal
-    "geox_observe",             # Exploration
-    "geox_contrast_metabolize", # Exploration
-    "geox_source",              # Exploration
-    "geox_geomechanics",        # Appraisal / Abandonment (incl. mode=integrity for P&A / CCS-MRV)
-    "geox_model",               # Development (grid/resqml optional extras)
-    "geox_temporal",            # Production
-    "geox_claim",               # Cross-cutting (incl. calibration witness)
-    "geox_surface_status",      # Cross-cutting
+    "geox_well",  # mode=ingest|qc|view|petro|pda (Appraisal/Development)
+    "geox_seismic",  # mode=register|extract|list|ingest|interpret|compute (Exploration)
+    "geox_basin",  # Exploration
+    "geox_deep_time",  # Exploration
+    "geox_map",  # Exploration
+    "geox_spatial",  # Exploration
+    "geox_prospect",  # Exploration / Appraisal
+    "geox_observe",  # Exploration
+    "geox_contrast_metabolize",  # Exploration
+    "geox_source",  # Exploration
+    "geox_geomechanics",  # Appraisal / Abandonment (incl. mode=integrity for P&A / CCS-MRV)
+    "geox_model",  # Development (grid/resqml optional extras)
+    "geox_temporal",  # Production
+    "geox_claim",  # Cross-cutting (incl. calibration witness)
+    "geox_surface_status",  # Cross-cutting
 ]
 
 # Legacy alias routing table: maps 29 legacy tool names -> consolidated target.
@@ -122,13 +122,10 @@ LEGACY_ALIAS_MAP: dict[str, str] = {
 from geox.obs import LIFECYCLE_STAGES as _OBS_LIFECYCLE_STAGES, lifecycle_stage_for as _obs_lifecycle_stage_for
 
 GEOX_TOOL_MANIFEST: list[dict[str, Any]] = [
-    {**entry, "lifecycle_stage": _obs_lifecycle_stage_for(entry.get("name", ""))}
-    for entry in manifest_entries_for_registry()
+    {**entry, "lifecycle_stage": _obs_lifecycle_stage_for(entry.get("name", ""))} for entry in manifest_entries_for_registry()
 ]
 
-TOOL_LIFECYCLE_MAP: dict[str, str] = {
-    t: _obs_lifecycle_stage_for(t) for t in SURFACE_TOOLS
-}
+TOOL_LIFECYCLE_MAP: dict[str, str] = {t: _obs_lifecycle_stage_for(t) for t in SURFACE_TOOLS}
 
 
 def get_tool_lifecycle_stage(tool_name: str) -> str:

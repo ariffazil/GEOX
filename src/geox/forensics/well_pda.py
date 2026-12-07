@@ -1,4 +1,5 @@
 """GEOX Subsurface Pre-Flight Auditor (Phase D — well_qc forensic modes)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -11,9 +12,7 @@ from geox.obs import observed
 SENTINELS = (-999.25, -999.0, 9999.0, 1e37)
 
 
-def check_datum_shift(
-    depth_m: list[float], run_a: list[float], run_b: list[float], threshold_m: float = 0.5
-) -> dict[str, Any]:
+def check_datum_shift(depth_m: list[float], run_a: list[float], run_b: list[float], threshold_m: float = 0.5) -> dict[str, Any]:
     """Cross-correlate two depth-indexed runs to catch KB/TVDSS vs MD shifts."""
     if len(depth_m) < 5 or len(run_a) != len(depth_m) or len(run_b) != len(depth_m):
         return {"defect": False, "shift_m": 0.0, "reason": "insufficient_samples"}
@@ -68,7 +67,9 @@ def check_sentinels(curves: dict[str, list[float]]) -> dict[str, Any]:
         )
         valid_frac = (n - bad) / n
         if bad > 0:
-            findings.append({"curve": name, "issue": "sentinel_or_null", "bad_samples": bad, "valid_fraction": round(valid_frac, 3)})
+            findings.append(
+                {"curve": name, "issue": "sentinel_or_null", "bad_samples": bad, "valid_fraction": round(valid_frac, 3)}
+            )
         if valid_frac < 0.25:
             findings.append({"curve": name, "issue": "sparse_blindspot_lt_25pct", "valid_fraction": round(valid_frac, 3)})
     return {"defect": bool(findings), "findings": findings}
@@ -89,9 +90,21 @@ def check_matrix_paradox(
     paradox = excess_oh > 0.12 and med_rhob < 2.25
     hypotheses = (
         [
-            {"id": "H1", "lithology": "Hydrated smectite/volcaniclastic tuffaceous buildup", "falsifier": "Core XRD shows >85% calcite and <5% clay/pyroxene."},
-            {"id": "H2", "lithology": "High-porosity argillaceous carbonate / marl", "falsifier": "PEF < 2.8 b/e with low carbonate Ca content on elemental log."},
-            {"id": "H3", "lithology": "Overpressured gas-bearing shale / mudstone", "falsifier": "Mudgas/MDT proves Sw = 1.00 water-wet and normal pore pressure."},
+            {
+                "id": "H1",
+                "lithology": "Hydrated smectite/volcaniclastic tuffaceous buildup",
+                "falsifier": "Core XRD shows >85% calcite and <5% clay/pyroxene.",
+            },
+            {
+                "id": "H2",
+                "lithology": "High-porosity argillaceous carbonate / marl",
+                "falsifier": "PEF < 2.8 b/e with low carbonate Ca content on elemental log.",
+            },
+            {
+                "id": "H3",
+                "lithology": "Overpressured gas-bearing shale / mudstone",
+                "falsifier": "Mudgas/MDT proves Sw = 1.00 water-wet and normal pore pressure.",
+            },
         ]
         if paradox
         else []
@@ -105,13 +118,11 @@ def check_matrix_paradox(
     }
 
 
-def check_age_inversion(
-    biostrat_picks: list[dict[str, Any]], checkshot_flag: int = 1
-) -> dict[str, Any]:
+def check_age_inversion(biostrat_picks: list[dict[str, Any]], checkshot_flag: int = 1) -> dict[str, Any]:
     """Catch older-above-younger age inversions, cuttings bases, and uncalibrated TDRs."""
     issues: list[dict[str, Any]] = []
     ordered = sorted(biostrat_picks, key=lambda p: float(p["depth_m"]))
-    for prev, cur in zip(ordered, ordered[1:]):
+    for prev, cur in zip(ordered, ordered[1:], strict=False):
         if float(prev["age_ma"]) > float(cur["age_ma"]):
             issues.append(
                 {
@@ -160,11 +171,7 @@ def geox_well_pda(mode: str = "all", payload: dict[str, Any] | None = None) -> d
 
     defects = [k for k, v in results.items() if isinstance(v, dict) and v.get("defect")]
     verdict = "DEFECTS_FOUND" if defects else "PASS"
-    falsifiers = [
-        h["falsifier"]
-        for h in results.get("matrix_paradox", {}).get("hypotheses", [])
-        if "falsifier" in h
-    ]
+    falsifiers = [h["falsifier"] for h in results.get("matrix_paradox", {}).get("hypotheses", []) if "falsifier" in h]
     return compact_envelope(
         tool="geox_well_pda",
         verdict=verdict,

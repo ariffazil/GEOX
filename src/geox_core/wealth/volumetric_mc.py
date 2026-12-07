@@ -150,9 +150,7 @@ def stoiip_monte_carlo(
     return out
 
 
-def _resolve_low_mid_high(
-    dist: dict[str, Any], convention: str | None
-) -> tuple[float, float, float, str]:
+def _resolve_low_mid_high(dist: dict[str, Any], convention: str | None) -> tuple[float, float, float, str]:
     """Resolve (low, mid, high, convention) strictly from declared percentile_convention."""
     if convention is None:
         raise ValueError(
@@ -161,15 +159,11 @@ def _resolve_low_mid_high(
     p10, p50, p90 = float(dist["p10"]), float(dist["p50"]), float(dist["p90"])
     if convention == "statistical_ascending":
         if p10 > p90 or p10 > p50 or p50 > p90:
-            raise ValueError(
-                f"statistical_ascending requires p10 <= p50 <= p90 (got p10={p10}, p50={p50}, p90={p90})"
-            )
+            raise ValueError(f"statistical_ascending requires p10 <= p50 <= p90 (got p10={p10}, p50={p50}, p90={p90})")
         return p10, p50, p90, "statistical_ascending"
     if convention == "petroleum_descending":
         if p90 > p10 or p90 > p50 or p50 > p10:
-            raise ValueError(
-                f"petroleum_descending requires p90 <= p50 <= p10 (got p10={p10}, p50={p50}, p90={p90})"
-            )
+            raise ValueError(f"petroleum_descending requires p90 <= p50 <= p10 (got p10={p10}, p50={p50}, p90={p90})")
         return p90, p50, p10, "petroleum_descending"
     raise ValueError(f"Unknown percentile_convention={convention!r}")
 
@@ -185,9 +179,7 @@ def emv_from_stoiip_mc(
 ) -> dict[str, Any]:
     """EMV from STOIIP MC — propagates full vector when samples exist, else 3-branch fallback."""
     s = stoiip["stoiip_mmstb"]
-    vol_low, vol_mid, vol_high, resolved_conv = _resolve_low_mid_high(
-        s, stoiip.get("percentile_convention")
-    )
+    vol_low, vol_mid, vol_high, resolved_conv = _resolve_low_mid_high(s, stoiip.get("percentile_convention"))
     raw_samples = samples_mmstb if samples_mmstb is not None else stoiip.get("_samples_mmstb")
 
     if raw_samples is not None and len(raw_samples) > 0:

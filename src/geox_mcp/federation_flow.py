@@ -43,6 +43,7 @@ ARIFLOW_URL = os.environ.get("ARIFLOW_URL", "http://127.0.0.1:7073")
 FRAME_URL = os.environ.get("FRAME_URL", "http://127.0.0.1:18085")
 GEOX_URL = os.environ.get("GEOX_URL", "http://127.0.0.1:8081")
 
+
 # ── 1. The 11 Federation Organs Ontology ───────────────────────────────────────
 @dataclass(frozen=True)
 class FederationOrgan:

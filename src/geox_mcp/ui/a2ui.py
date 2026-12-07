@@ -408,8 +408,7 @@ def build_point_witness_data(
             "confidence": HUMILITY_CAP,
             "margin_pct": 0.0,
             "margin_basis": (
-                "deterministic point query (no stochastic margin); zero polygons is a "
-                "coverage statement, not an estimate"
+                "deterministic point query (no stochastic margin); zero polygons is a coverage statement, not an estimate"
             ),
             "coverage_class": coverage_class,
             "claim_state": claim_state,

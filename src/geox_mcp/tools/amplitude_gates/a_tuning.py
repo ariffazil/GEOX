@@ -14,9 +14,6 @@ def gate_a_tuning(framework: dict[str, Any]) -> dict[str, Any]:
     return stub_gate(
         "A-TUNING",
         framework,
-        invariant=(
-            "tuning thickness declared AND above/below-tuning state declared before any "
-            "amplitude-to-property inversion"
-        ),
+        invariant=("tuning thickness declared AND above/below-tuning state declared before any amplitude-to-property inversion"),
         evidence_refs=["TODO: cite Widess 1973 / tuning thickness reference"],
     )

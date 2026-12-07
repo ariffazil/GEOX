@@ -25,7 +25,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             out = Path(args[2])
         receipt = run_benchmark(out_path=out, write=True)
-        sys.stdout.write(json.dumps({"reality_discipline_pass": receipt["reality_discipline_pass"], "failures": receipt["failures"]}) + "\n")
+        sys.stdout.write(
+            json.dumps({"reality_discipline_pass": receipt["reality_discipline_pass"], "failures": receipt["failures"]}) + "\n"
+        )
         return 0 if receipt["reality_discipline_pass"] else 1
     return 2
 

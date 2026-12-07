@@ -33,7 +33,7 @@ DEFAULT_STRATIGRAPHY_PATH = os.path.join(os.path.dirname(__file__), "..", "resou
 
 def _load_stratigraphy(path: str | None = None) -> dict:
     p = path or DEFAULT_STRATIGRAPHY_PATH
-    with open(p, "r", encoding="utf-8") as f:
+    with open(p, encoding="utf-8") as f:
         return json.load(f)
 
 

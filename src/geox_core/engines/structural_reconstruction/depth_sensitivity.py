@@ -38,9 +38,7 @@ def domain_precheck(payload: dict) -> tuple[str, list[str]]:
             float(item["depth_scale"])
         except (TypeError, ValueError):
             return "BLOCKED", ["depth_scale_not_numeric"]
-    if payload.get("lateral_uncertainty_m") is None and "lateral_uncertainty_m" not in (
-        payload.get("sensitivity") or {}
-    ):
+    if payload.get("lateral_uncertainty_m") is None and "lateral_uncertainty_m" not in (payload.get("sensitivity") or {}):
         return "BLOCKED", ["lateral_uncertainty_m_missing"]
     lateral = payload.get("lateral_uncertainty_m")
     if lateral is not None:
@@ -78,9 +76,7 @@ def grid_axes(payload: dict) -> tuple[list[float], list[float | None], list[floa
         raw_out = shale.get("out_of_plane_m2") if isinstance(shale, dict) else None
         shale_out = [None if raw_out is None else float(raw_out)]
     if "lateral_uncertainty_m" in sensitivity:
-        laterals: list[float | None] = [
-            None if value is None else float(value) for value in sensitivity["lateral_uncertainty_m"]
-        ]
+        laterals: list[float | None] = [None if value is None else float(value) for value in sensitivity["lateral_uncertainty_m"]]
     else:
         raw_lateral = payload.get("lateral_uncertainty_m")
         laterals = [None if raw_lateral is None else float(raw_lateral)]
@@ -90,7 +86,9 @@ def grid_axes(payload: dict) -> tuple[list[float], list[float | None], list[floa
     return scales, slopes, shale_out, laterals
 
 
-def scaled_section(payload: dict, depth_scale: float, paleoslope: float | None, shale_out: float | None, lateral: float | None) -> dict:
+def scaled_section(
+    payload: dict, depth_scale: float, paleoslope: float | None, shale_out: float | None, lateral: float | None
+) -> dict:
     """Copy the section. Depth scale multiplies vertical measures only."""
     section = deepcopy(payload)
     section.pop("sensitivity", None)

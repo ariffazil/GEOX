@@ -59,7 +59,6 @@ def run_audit() -> dict:
     count = len(depths)
 
     # 2. Key Calculated Petrophysics (Real Volve Hugin/Skagerrak reservoir window)
-    res_depths = [d for d in depths if 3700.0 <= d <= 3850.0]
     res_grs = [grs[i] for i, d in enumerate(depths) if 3700.0 <= d <= 3850.0]
     res_dens = [dens[i] for i, d in enumerate(depths) if 3700.0 <= d <= 3850.0]
 

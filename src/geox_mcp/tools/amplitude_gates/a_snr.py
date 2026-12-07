@@ -15,8 +15,7 @@ def gate_a_snr(framework: dict[str, Any]) -> dict[str, Any]:
         "A-SNR",
         framework,
         invariant=(
-            "anomaly magnitude > background RMS AND uncorrelated with acquisition footprint "
-            "and azimuth geometry; otherwise KILL"
+            "anomaly magnitude > background RMS AND uncorrelated with acquisition footprint and azimuth geometry; otherwise KILL"
         ),
         evidence_refs=["TODO: cite SNR / acquisition footprint reference"],
     )
