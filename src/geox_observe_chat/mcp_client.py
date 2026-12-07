@@ -1,14 +1,14 @@
-"""Minimal MCP streamable-HTTP client for the Earth Witness chat proxy.
+"""Minimal async MCP streamable-HTTP client for the Earth Witness chat proxy.
 
 Talks to the local GEOX organ only (127.0.0.1:8081 per checklist §7).
-Sync httpx — the proxy runs one tool call per request.
+Async httpx — never blocks the FastAPI event loop during VLM calls.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
-import threading
 from typing import Any
 
 import httpx
@@ -27,7 +27,12 @@ class McpClient:
         self.token = token
         self.timeout = timeout
         self._session_id: str | None = None
-        self._lock = threading.Lock()
+        self._lock: asyncio.Lock | None = None
+
+    def _get_lock(self) -> asyncio.Lock:
+        if self._lock is None:
+            self._lock = asyncio.Lock()
+        return self._lock
 
     def _headers(self) -> dict[str, str]:
         h = {
@@ -40,17 +45,17 @@ class McpClient:
             h["Mcp-Session-Id"] = self._session_id
         return h
 
-    def _post(self, payload: dict[str, Any]) -> httpx.Response:
-        with httpx.Client(timeout=self.timeout) as client:
-            return client.post(self.url, json=payload, headers=self._headers())
+    async def _post(self, payload: dict[str, Any]) -> httpx.Response:
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            return await client.post(self.url, json=payload, headers=self._headers())
 
-    def _ensure_session(self) -> None:
+    async def _ensure_session(self) -> None:
         if self._session_id:
             return
-        with self._lock:
+        async with self._get_lock():
             if self._session_id:
                 return
-            resp = self._post(
+            resp = await self._post(
                 {
                     "jsonrpc": "2.0",
                     "id": 1,
@@ -68,17 +73,17 @@ class McpClient:
                 raise McpError("GEOX MCP did not return a session id")
             self._session_id = sid
             # notifications/initialized per spec
-            self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
+            await self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
 
     def _invalidate_session(self) -> None:
         # Organ restarts (deploys, env re-wiring) orphan the MCP session id;
         # the server then answers 404. Drop it and re-initialize once.
         self._session_id = None
 
-    def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    async def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         for attempt in (0, 1):
-            self._ensure_session()
-            resp = self._post(
+            await self._ensure_session()
+            resp = await self._post(
                 {
                     "jsonrpc": "2.0",
                     "id": 2,

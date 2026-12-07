@@ -79,6 +79,41 @@ def _looks_like_image(data: bytes) -> bool:
     return False
 
 
+def _build_user_prompt(
+    modality: str,
+    context: dict[str, Any],
+    field_tests_input: FieldTestInput | None,
+) -> str:
+    """Build VLM user prompt: visual facts first, user-reported tests second (no basin)."""
+    prompt = (
+        f"Analyze this Earth artifact (modality hint: {modality}). "
+        "First record visible features, OCR text, and measurements from image pixels ONLY."
+    )
+    sections: list[str] = []
+    if field_tests_input is not None:
+        reported_tests = [
+            f"- {k}: {v}"
+            for k, v in field_tests_input.model_dump().items()
+            if v and v != "not_tested"
+        ]
+        if reported_tests:
+            sections.append("Field tests:\n" + "\n".join(reported_tests))
+
+    # Deliberately exclude basin / basin_profile / source_actor (I7: never bias VLM with basin)
+    allowed_ctx_keys = ("subject_class", "scale", "orientation", "domain", "display_transform", "acquisition_metadata")
+    ctx_lines = [f"- {k}: {context[k]}" for k in allowed_ctx_keys if k in context and context[k]]
+    if ctx_lines:
+        sections.append("Acquisition context:\n" + "\n".join(ctx_lines))
+
+    if sections:
+        prompt += (
+            "\n\nUser-Reported Field Tests & Acquisition Context "
+            "(self-reported, NOT visual evidence; use only to eliminate impossible hypotheses):\n"
+            + "\n".join(sections)
+        )
+    return prompt
+
+
 def geox_observe(
     artifact_ref: str | dict[str, Any],
     modality_hint: str | None = None,
@@ -192,9 +227,7 @@ def geox_observe(
         "Strict Rule: You are a tri-witness, not a judge. Never assert fluid content (Amplitude != Hydrocarbon). "
         "Enumerate visible facts only; all geological classifications are hypotheses."
     )
-    user_prompt = (
-        f"Analyze this Earth artifact (modality hint: {modality}). Extract visible features, text, and competing hypotheses."
-    )
+    user_prompt = _build_user_prompt(modality, context, field_tests_input)
 
     try:
         resp = backend.inspect_artifact(
@@ -232,7 +265,7 @@ def geox_observe(
         hypotheses.extend(hyps)
         limitations_cannot_determine.extend(lims)
     elif modality == "seismic_display":
-        hyps, lims, missing_meta = seismic_display_observer(raw_payload)
+        hyps, lims, missing_meta = seismic_display_observer(raw_payload, context=context)
         hypotheses.extend(hyps)
         limitations_cannot_determine.extend(lims)
         missing_metadata.extend(missing_meta)
@@ -247,12 +280,21 @@ def geox_observe(
 
     # Merge backend-declared missing metadata (the vision payload may know
     # display-processing gaps — gain/AGC, colormap symmetry — that the generic
-    # per-modality observer does not). Dedupe, observers first.
+    # per-modality observer does not). Dedupe, observers first, and skip items
+    # already satisfied by caller-supplied context (B4).
+    has_polarity = bool((context.get("display_transform") or {}).get("polarity"))
+    has_domain = context.get("domain") in ("time", "depth")
     _seen_meta = set(missing_metadata)
     for bm in raw_payload.get("limitations", {}).get("missing_metadata", []) or []:
-        if bm and bm not in _seen_meta:
-            missing_metadata.append(bm)
-            _seen_meta.add(bm)
+        if not bm or bm in _seen_meta:
+            continue
+        bm_low = bm.lower()
+        if has_polarity and "polarity" in bm_low:
+            continue
+        if has_domain and "domain" in bm_low:
+            continue
+        missing_metadata.append(bm)
+        _seen_meta.add(bm)
 
     # 4.5 Contradiction audit (checklist §5: runs before every final reply).
     # Findings land in limitations[] (no schema drift) and force the packet
@@ -285,21 +327,26 @@ def geox_observe(
         modality=modality,
         field_tests=field_tests_input,
         scale_present=(scale_obj is not None and scale_obj.is_calibrated),
+        context=context,
     )
     # Merge backend-requested tests (vision payload may know display-/fossil-
     # specific diagnostics the generic elicitor does not). Dedupe by test_name;
     # elicitor entries win on conflicts (they are constitutionally generic).
     _seen = {t.test_name for t in requested_tests}
     for bt in raw_payload.get("limitations", {}).get("requested_human_tests", []) or []:
-        if bt.get("test_name") and bt["test_name"] not in _seen:
-            requested_tests.append(
-                HumanTestRequest(
-                    test_name=bt["test_name"],
-                    purpose=bt.get("purpose", ""),
-                    discriminates=bt.get("discriminates", []),
-                )
+        tname = bt.get("test_name")
+        if not tname or tname in _seen:
+            continue
+        if has_polarity and tname in ("polarity_check", "polarity_declaration"):
+            continue
+        requested_tests.append(
+            HumanTestRequest(
+                test_name=tname,
+                purpose=bt.get("purpose", ""),
+                discriminates=bt.get("discriminates", []),
             )
-            _seen.add(bt["test_name"])
+        )
+        _seen.add(tname)
 
     # 6. Epistemic Posture & State
     state = "DRAFT"

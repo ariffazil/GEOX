@@ -29,16 +29,26 @@ def scan_reply(packet: dict[str, Any]) -> dict[str, Any]:
 
     surfaces: list[tuple[str, str]] = []
     for h in packet.get("hypotheses", []):
-        surfaces.append((f"hypothesis:{h.get('hypothesis_id')}", str(h.get("label", ""))))
-    for a in packet.get("limitations", {}).get("annotations", []) or []:
+        hid = h.get("hypothesis_id")
+        surfaces.append((f"hypothesis:{hid}", str(h.get("label", ""))))
+        for fals in h.get("falsifiers", []) or []:
+            surfaces.append((f"hypothesis:{hid}:falsifier", str(fals)))
+
+    obs = packet.get("observations", {}) or {}
+    for a in obs.get("annotations", []) or []:
         surfaces.append(("annotation", str(a)))
+    for vf in obs.get("visible_features", []) or []:
+        fid = vf.get("feature_id")
+        desc = vf.get("description")
+        if desc:
+            surfaces.append((f"visible_feature:{fid}:description", str(desc)))
 
     for where, text in surfaces:
         low = text.lower()
         for t in terms:
             if t in low:
                 hits.append(f"{where}:{t}")
-        if where.startswith("hypothesis") and _AGE_RE.search(text):
+        if re.fullmatch(r"hypothesis:[^:]+", where) and _AGE_RE.search(text):
             hits.append(f"{where}:age_from_image")
 
     return {"ok": not hits, "hits": hits}

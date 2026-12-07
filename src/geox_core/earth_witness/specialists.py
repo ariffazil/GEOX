@@ -124,17 +124,24 @@ def rock_mineral_observer(
 # ── 3. Seismic Display Observer ─────────────────────────────────────────────
 
 
-def seismic_display_observer(raw_payload: dict[str, Any]) -> tuple[list[Hypothesis], list[str], list[str]]:
+def seismic_display_observer(
+    raw_payload: dict[str, Any],
+    context: dict[str, Any] | None = None,
+) -> tuple[list[Hypothesis], list[str], list[str]]:
     """Inspects seismic displays, strictly enforcing Amplitude != Hydrocarbon."""
+    ctx = context or {}
     raw_hyps = raw_payload.get("hypotheses", [])
     limitations: list[str] = [
         "Fluid cannot be confirmed from image alone (Amplitude != Hydrocarbon). Low gas saturation produces identical bright spot.",
         "Velocity pull-up / push-down cannot be diagnosed without velocity calibration.",
     ]
-    missing_metadata: list[str] = [
-        "Polarity convention (SEG normal vs reverse) must be confirmed.",
-        "Domain declaration (Time in ms vs Depth in m/ft) must be specified.",
-    ]
+    missing_metadata: list[str] = []
+    has_polarity = bool((ctx.get("display_transform") or {}).get("polarity"))
+    has_domain = ctx.get("domain") in ("time", "depth")
+    if not has_polarity:
+        missing_metadata.append("Polarity convention (SEG normal vs reverse) must be confirmed.")
+    if not has_domain:
+        missing_metadata.append("Domain declaration (Time in ms vs Depth in m/ft) must be specified.")
 
     hypotheses: list[Hypothesis] = []
     for idx, h in enumerate(raw_hyps):
@@ -193,6 +200,7 @@ def physical_test_elicitor(
     modality: str,
     field_tests: FieldTestInput | None = None,
     scale_present: bool = False,
+    context: dict[str, Any] | None = None,
 ) -> list[HumanTestRequest]:
     """Determines what physical diagnostic tests must be requested from the human/field."""
     requested: list[HumanTestRequest] = []
@@ -227,13 +235,15 @@ def physical_test_elicitor(
                 )
             )
     elif modality == "seismic_display":
-        requested.append(
-            HumanTestRequest(
-                test_name="polarity_declaration",
-                purpose="Declare whether seabed reflection is a peak (positive SEG normal) or trough",
-                discriminates=["Hard kick vs Soft kick", "Class I vs Class III AVO"],
+        has_polarity = bool(((context or {}).get("display_transform") or {}).get("polarity"))
+        if not has_polarity:
+            requested.append(
+                HumanTestRequest(
+                    test_name="polarity_declaration",
+                    purpose="Declare whether seabed reflection is a peak (positive SEG normal) or trough",
+                    discriminates=["Hard kick vs Soft kick", "Class I vs Class III AVO"],
+                )
             )
-        )
 
     return requested
 

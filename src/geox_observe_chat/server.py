@@ -25,8 +25,8 @@ from PIL import Image
 # 2026-10-23 333-AGI: bound decoder memory on a user-facing upload endpoint.
 Image.MAX_IMAGE_PIXELS = 64_000_000
 
-from chat.forbidden_scan import scan_reply
-from chat.mcp_client import McpClient, McpError
+from geox_observe_chat.forbidden_scan import scan_reply
+from geox_observe_chat.mcp_client import McpClient, McpError
 
 app = FastAPI(title="GEOX Earth Witness Chat", docs_url=None, redoc_url=None)
 
@@ -39,6 +39,9 @@ DAILY_BUDGET = int(os.getenv("EARTH_WITNESS_DAILY_BUDGET", "200"))
 # Secure cookie behind the TLS vhost (Gate checklist F). Local plain-http
 # dev may set EARTH_WITNESS_COOKIE_SECURE=0; prod default is ON.
 COOKIE_SECURE = os.getenv("EARTH_WITNESS_COOKIE_SECURE", "1") == "1"
+TRUSTED_PROXIES = frozenset(
+    p.strip() for p in os.getenv("EARTH_WITNESS_TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if p.strip()
+)
 
 _mcp = McpClient()
 _sessions: dict[str, float] = {}
@@ -104,7 +107,22 @@ def _sniff_upload_type(raw: bytes) -> str | None:
     return None
 
 
-def _strip_exif(raw: bytes, content_type: str) -> tuple[bytes, str]:
+def _client_ip(request: Request) -> str:
+    """Return client IP; honour forwarded headers ONLY when peer is a trusted proxy."""
+    peer = request.client.host if request.client else "unknown"
+    if peer in TRUSTED_PROXIES:
+        cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+        if cf_ip:
+            return cf_ip
+        xff = (request.headers.get("x-forwarded-for") or "").strip()
+        if xff:
+            first_hop = xff.split(",", 1)[0].strip()
+            if first_hop:
+                return first_hop
+    return peer
+
+
+def _strip_exif(raw: bytes, content_type: str) -> tuple[bytes, str, list[str]]:
     """Re-encode to clean pixels — EXIF/GPS removed BEFORE hashing (checklist §2).
 
     2026-10-03 hotfix: the old pixel-copy (putdata(list(img.getdata())))
@@ -113,15 +131,21 @@ def _strip_exif(raw: bytes, content_type: str) -> tuple[bytes, str]:
     EXIF/GPS/XMP unless explicitly passed back, so a bounded thumbnail +
     plain re-save keeps the privacy promise at sane memory.
     """
+    warnings: list[str] = []
     if content_type == "application/pdf":
         import pymupdf
 
         doc = pymupdf.open(stream=raw, filetype="pdf")
+        page_count = len(doc)
+        if page_count > 1:
+            warnings.append(
+                f"Multi-page PDF ({page_count} pages): only page 1 was processed; "
+                f"pages 2-{page_count} were not inspected."
+            )
         pix = doc[0].get_pixmap(dpi=150)
-        buf = io.BytesIO()
-        pix.save(buf, "png", compress_level=6)
+        png_bytes = pix.tobytes("png")
         doc.close()
-        return buf.getvalue(), "image/png"
+        return png_bytes, "image/png", warnings
     with Image.open(io.BytesIO(raw)) as img:
         img.thumbnail((4096, 4096))  # evidence-grade resolution; bounds RAM
         buf = io.BytesIO()
@@ -131,12 +155,17 @@ def _strip_exif(raw: bytes, content_type: str) -> tuple[bytes, str]:
         else:
             img.save(buf, format=fmt)
         mime = {"PNG": "image/png", "WEBP": "image/webp", "JPEG": "image/jpeg"}[fmt]
-    return buf.getvalue(), mime
+    return buf.getvalue(), mime, warnings
 
 
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(os.path.join(STATICS, "index.html"))
+
+
+@app.get("/health")
+def health() -> JSONResponse:
+    return JSONResponse({"status": "ok", "service": "earth-witness-chat"})
 
 
 @app.post("/api/observe")
@@ -155,7 +184,7 @@ async def observe(
     _session_id(request, response)
 
     # rate limit (per-IP) — checklist §9 "rate limit triggers HOLD"
-    ip = request.client.host if request.client else "unknown"
+    ip = _client_ip(request)
     now = time.time()
     _prune_states(now)
     window = [t for t in _rate.get(ip, []) if now - t < PER_IP_WINDOW]
@@ -178,11 +207,12 @@ async def observe(
         raise HTTPException(413, "file exceeds 10 MB limit")
 
     data_uri: str | dict[str, Any]
+    warnings: list[str] = []
     try:
         content_type = _sniff_upload_type(image)
         if content_type is None or content_type not in ALLOWED_TYPES:
             raise HTTPException(415, "only jpg, png, webp, pdf allowed")
-        cleaned, mime = _strip_exif(image, content_type)
+        cleaned, mime, warnings = _strip_exif(image, content_type)
         data_uri = f"data:{mime};base64," + base64.b64encode(cleaned).decode()
     except HTTPException:
         raise
@@ -222,7 +252,7 @@ async def observe(
         context["acquisition_metadata"] = meta
 
     try:
-        packet = _mcp.call_tool(
+        packet = await _mcp.call_tool(
             "geox_observe",
             {
                 "artifact_ref": data_uri,
@@ -257,9 +287,16 @@ async def observe(
             },
         )
 
+    if warnings:
+        lim = packet.setdefault("limitations", {})
+        cant = lim.setdefault("image_cannot_determine", [])
+        for w in warnings:
+            if w not in cant:
+                cant.append(w)
+
     # geox_forbidden_claims_scan (fast in-process form) on EVERY outgoing reply — §7
     scan = scan_reply(packet)
     if not scan["ok"]:
         return _hold(f"forbidden-claim scan hit: {scan['hits'][:3]} — reply withheld")
 
-    return JSONResponse({"status": "OK", "packet": packet})
+    return JSONResponse({"status": "OK", "packet": packet, "warnings": warnings})
