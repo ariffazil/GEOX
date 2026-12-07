@@ -2,6 +2,10 @@
   "name": "geox-well-forensic-desk",
   "version": "1.0.0",
   "private": true,
+  "browserslist": [
+    "last 2 Chrome versions",
+    "last 2 Edge versions"
+  ],
   "type": "module",
   "scripts": {
     "build": "vite build"
