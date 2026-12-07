@@ -75,6 +75,10 @@ independently; what remains unknown.
 ## 7. Status (state-transition, honest)
 - PRODUCED: protocol (this file) + schema + fail-if tests [2026-10-20, 333-AGI]
 - NOT YET: tool-code enforcement of the ceiling ladder inside the two extract tools (deliverable
-  3–10 of the upgrade brief) · acceptance run (§6) · skill-coverage entries for the other
-  5 uncovered tools (geox_glof, geox_paleobiodb_query, geox_observe,
-  geox_list_registered_sources, geox_register_native_source)
+  3–10 of the upgrade brief) · acceptance run (§6)
+- CLOSED since: skill-coverage entries for the 5 formerly-uncovered tools (geox_glof,
+  geox_paleobiodb_query, geox_observe, geox_list_registered_sources,
+  geox_register_native_source) — landed in `geox-mcp-tool-invocation` SKILL.md
+  ("Tool coverage — the 7 tools no other skill documents", 2026-10-20; all five present,
+  re-verified 2026-12-08). Pack-coverage note: the pack gap is now 2 different tools
+  (`geox_grid`, `geox_resqml_io`) — see README "Evidence & gaps".
