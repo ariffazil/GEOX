@@ -6,6 +6,7 @@ coherence, and chaos — they form the structural-dip backbone.
 
 Reference: van Vliet & Verbeek (1995), Randen et al. (2000).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -20,8 +21,6 @@ def _gst_components(volume: np.ndarray, sigma: float = 1.0) -> tuple[np.ndarray,
     v = gaussian_filter(volume.astype(np.float64), sigma=sigma)
     # Gradients along the last 2 axes (iline, xline). Sample axis is "vertical".
     if volume.ndim == 3:
-        gx = np.gradient(v, axis=1)  # along xline
-        gy = np.gradient(v, axis=2)  # along sample (or xline? — see note)
         # In a 3D volume (iline, xline, sample), axis=2 is sample (vertical).
         # For dip/azimuth, we want horizontal gradients only — use axis=0 and axis=1.
         g_il = np.gradient(v, axis=0)
@@ -51,10 +50,10 @@ def gst_dip(volume: np.ndarray, sigma: float = 1.0) -> np.ndarray:
     if volume.ndim == 3:
         # Use the lateral gradient vs the sample-axis gradient
         g_z = np.gradient(gaussian_filter(volume.astype(np.float64), sigma=sigma), axis=2)
-        g_z_sq = gaussian_filter(g_z ** 2, sigma=sigma)
+        g_z_sq = gaussian_filter(g_z**2, sigma=sigma)
     else:
         g_z = np.gradient(gaussian_filter(volume.astype(np.float64), sigma=sigma), axis=1)
-        g_z_sq = gaussian_filter(g_z ** 2, sigma=sigma)
+        g_z_sq = gaussian_filter(g_z**2, sigma=sigma)
 
     lateral_sq = jxx + jyy
     # tan(dip) = sqrt(lateral_sq) / |g_z|, but we return the magnitude proxy
@@ -77,9 +76,7 @@ def gst_azimuth(volume: np.ndarray, sigma: float = 1.0) -> np.ndarray:
     return azimuth_deg
 
 
-def gst_coherence(
-    volume: np.ndarray, window_size: int = 5, sigma: float = 1.0
-) -> np.ndarray:
+def gst_coherence(volume: np.ndarray, window_size: int = 5, sigma: float = 1.0) -> np.ndarray:
     """Semblance-style coherence over a cubic window.
 
     Computed as the ratio of summed structure-tensor eigenvalues to summed
@@ -92,8 +89,8 @@ def gst_coherence(
     jxx, jyy, jxy = _gst_components(v, sigma=sigma)
     # Eigenvalues of 2x2 tensor [[Jxx, Jxy], [Jxy, Jyy]]
     trace = jxx + jyy
-    det = jxx * jyy - jxy ** 2
-    disc = np.sqrt(np.clip(trace ** 2 - 4.0 * det, 0.0, None))
+    det = jxx * jyy - jxy**2
+    disc = np.sqrt(np.clip(trace**2 - 4.0 * det, 0.0, None))
     lambda1 = 0.5 * (trace + disc)
     lambda2 = 0.5 * (trace - disc)
     sum_lambda = uniform_filter(lambda1 + lambda2, size=window_size, mode="nearest")
@@ -107,7 +104,7 @@ def gst_coherence(
         g_il = np.gradient(v, axis=0)
         g_xl = np.gradient(v, axis=1)
         g_z = np.zeros_like(g_il)
-    grad_sq = g_il ** 2 + g_xl ** 2 + g_z ** 2
+    grad_sq = g_il**2 + g_xl**2 + g_z**2
     sum_grad_sq = uniform_filter(grad_sq, size=window_size, mode="nearest")
 
     coherence = sum_lambda / (sum_grad_sq + 1e-12)

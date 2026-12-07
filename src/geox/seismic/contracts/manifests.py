@@ -6,6 +6,7 @@ Per the GEOX Seismic Interpretation Forge Package (Slice 1, Step 1):
 
 Schema versioning follows the Copilot forge manifest spec (geox.seismic.derived-volume-manifest.v1).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -24,12 +25,8 @@ class GridSpec(BaseModel):
 
     model_config = ConfigDict(frozen=False, extra="forbid")
 
-    shape: tuple[int, int, int] = Field(
-        ..., description="(iline, xline, sample) shape"
-    )
-    spacing: tuple[float, float, float] = Field(
-        ..., description="(iline_m, xline_m, sample_ms or m) spacing"
-    )
+    shape: tuple[int, int, int] = Field(..., description="(iline, xline, sample) shape")
+    spacing: tuple[float, float, float] = Field(..., description="(iline_m, xline_m, sample_ms or m) spacing")
     axis_order: tuple[Literal["iline", "xline", "twt"], ...] = Field(
         ("iline", "xline", "twt"), description="Axis semantics, ordered"
     )
@@ -169,12 +166,8 @@ class ValiditySpec(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    edge_mask_ref: str | None = Field(
-        default=None, pattern=r"^geox://artifact/[A-Za-z0-9_\-/.@]+$"
-    )
-    confidence_ref: str | None = Field(
-        default=None, pattern=r"^geox://artifact/[A-Za-z0-9_\-/.@]+$"
-    )
+    edge_mask_ref: str | None = Field(default=None, pattern=r"^geox://artifact/[A-Za-z0-9_\-/.@]+$")
+    confidence_ref: str | None = Field(default=None, pattern=r"^geox://artifact/[A-Za-z0-9_\-/.@]+$")
     qc_ref: str = Field(..., pattern=r"^geox://qc/[A-Za-z0-9_\-/.@]+$")
 
 

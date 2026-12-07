@@ -1,4 +1,5 @@
 """Compact MCP response envelope (<400 tokens content + clean structuredContent)."""
+
 from __future__ import annotations
 
 import hashlib
@@ -21,9 +22,7 @@ def compact_envelope(
     """Build a token-disciplined (<400 est. tokens) MCP tool response."""
     clean_summary = summary.strip()[:max_summary_chars]
     payload = data or {}
-    sha = hashlib.sha256(
-        json.dumps(payload, default=str, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    ).hexdigest()
+    sha = hashlib.sha256(json.dumps(payload, default=str, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     structured: dict[str, Any] = {
         "tool": tool,
         "verdict": verdict,

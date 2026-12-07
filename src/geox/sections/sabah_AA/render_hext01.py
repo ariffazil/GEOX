@@ -153,7 +153,9 @@ def p1(ax, title, sub):
 
 def p2(ax, title, sub):
     frame(
-        ax, "2 \u00b7 H-EXT-01 \u00b7 EXTENSION OVERPRINT (SPEC)", "post-subduction extension across NORTH-CENTRAL Sabah \u2014 the missing link"
+        ax,
+        "2 \u00b7 H-EXT-01 \u00b7 EXTENSION OVERPRINT (SPEC)",
+        "post-subduction extension across NORTH-CENTRAL Sabah \u2014 the missing link",
     )
     draw_inherited(ax, alpha=0.45)
     z1 = [[430, 2], [560, 2], [560, 38], [430, 38]]
@@ -162,19 +164,71 @@ def p2(ax, title, sub):
     poly(ax, z2, "#c9a227", alpha=0.06, ec="none", z=7)
     ax.plot([430, 430, 560, 560, 430], [2, 38, 38, 2, 2], color=GOLD, lw=2.0, ls=(0, (6, 3)), zorder=8)
     ax.plot([560, 560, 700, 700, 560], [2, 38, 38, 2, 2], color=GOLD, lw=1.4, ls=(0, (2, 3)), alpha=0.65, zorder=8)
-    ax.text(495, 4, "SOURCE-CONSTRAINED\nthinning / extension\n(Crocker-Ranau)", color=GOLD, fontsize=7, ha="center", va="top", zorder=9)
-    ax.text(648, 4, "H-EXT-01 POSSIBLE\nCONTINUATION\nTEST REQUIRED ?", color=GOLD, fontsize=7, ha="center", va="top", alpha=0.85, zorder=9)
-    ax.text(290, 4, "MORLEY 2023: shallow\nmobile-shale - NOT deep\nextension evidence", color="#94a3b8", fontsize=6.8, ha="center", va="top", zorder=9)
-    ax.text(555, 27, "H-EXT-01 \u00b7 EXTENSION STRAIN FIELD (hypothesized)\ncontinuity = TESTABLE, not observed", color=GOLD, fontsize=8, ha="center", va="center", fontweight="bold", zorder=9)
+    ax.text(
+        495,
+        4,
+        "SOURCE-CONSTRAINED\nthinning / extension\n(Crocker-Ranau)",
+        color=GOLD,
+        fontsize=7,
+        ha="center",
+        va="top",
+        zorder=9,
+    )
+    ax.text(
+        648,
+        4,
+        "H-EXT-01 POSSIBLE\nCONTINUATION\nTEST REQUIRED ?",
+        color=GOLD,
+        fontsize=7,
+        ha="center",
+        va="top",
+        alpha=0.85,
+        zorder=9,
+    )
+    ax.text(
+        290,
+        4,
+        "MORLEY 2023: shallow\nmobile-shale - NOT deep\nextension evidence",
+        color="#94a3b8",
+        fontsize=6.8,
+        ha="center",
+        va="top",
+        zorder=9,
+    )
+    ax.text(
+        555,
+        27,
+        "H-EXT-01 \u00b7 EXTENSION STRAIN FIELD (hypothesized)\ncontinuity = TESTABLE, not observed",
+        color=GOLD,
+        fontsize=8,
+        ha="center",
+        va="center",
+        fontweight="bold",
+        zorder=9,
+    )
     ax.text(505, 19, "granite + exhumation\n(melting consequence)", color=INK, fontsize=7, ha="left")
     arrow(ax, (455, -1), (415, -1), GOLD, 2.4)
     arrow(ax, (625, -1), (665, -1), GOLD, 2.4)
-    ax.text(540, 47, "continental thinning (\u03b2 ~1.2\u20131.3, Greenfield 2022)\noceanic breakup = UNMEASURED \u00b7 strain field \u2260 fault geometry", color=GOLD, fontsize=7.5, ha="center")
+    ax.text(
+        540,
+        47,
+        "continental thinning (\u03b2 ~1.2\u20131.3, Greenfield 2022)\noceanic breakup = UNMEASURED \u00b7 strain field \u2260 fault geometry",
+        color=GOLD,
+        fontsize=7.5,
+        ha="center",
+    )
     arrow(ax, (500, 33), (500, 29), "#fca5a5", 2.0)
     arrow(ax, (590, 33), (590, 29), "#fca5a5", 2.0)
     ax.text(545, 33.5, "thinning / Moho pull-up?", color="#fca5a5", fontsize=7, ha="center")
     arrow(ax, (780, 52), (640, 42), "#a78bfa", 1.6, ls=(0, (4, 3)))
-    ax.text(782, 55, "SE mantle context: lithospheric thinning / drip (Bacon 2022)\ncausal link? - dashed hypothesis, NOT an imaged conduit", color="#a78bfa", fontsize=6.8, ha="right")
+    ax.text(
+        782,
+        55,
+        "SE mantle context: lithospheric thinning / drip (Bacon 2022)\ncausal link? - dashed hypothesis, NOT an imaged conduit",
+        color="#a78bfa",
+        fontsize=6.8,
+        ha="right",
+    )
     ledger(
         ax,
         [
@@ -184,7 +238,6 @@ def p2(ax, title, sub):
             ("UNKNOWN", "oceanic vs continental (thinning < breakup)", "#ffa657"),
         ],
     )
-
 
 
 def p3(ax, title, sub):

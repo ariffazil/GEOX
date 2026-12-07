@@ -1,1 +1,1 @@
-../../src/geox_core/core/geox_25d.py
+../../geox_core/core/geox_25d.py

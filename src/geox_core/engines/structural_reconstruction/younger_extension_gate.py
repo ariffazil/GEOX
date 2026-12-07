@@ -52,11 +52,7 @@ def _all(state: str) -> dict[str, str]:
 def _brackets_complete(brackets: object) -> bool:
     if not isinstance(brackets, dict):
         return False
-    return (
-        brackets.get("age_min_ma") is not None
-        and brackets.get("age_max_ma") is not None
-        and bool(brackets.get("source"))
-    )
+    return brackets.get("age_min_ma") is not None and brackets.get("age_max_ma") is not None and bool(brackets.get("source"))
 
 
 def timing_axis(payload: dict) -> tuple[str, list[str]]:
@@ -259,7 +255,9 @@ def evaluate_cell(payload: dict, bounds: dict) -> dict:
                 str(datum_id),
             )
             fault_slip = {
-                "dx_m": -nums["heave"] if str(payload["fault"].get("hanging_wall", "x_greater")) == "x_greater" else nums["heave"],
+                "dx_m": -nums["heave"]
+                if str(payload["fault"].get("hanging_wall", "x_greater")) == "x_greater"
+                else nums["heave"],
                 "dz_m": -nums["throw"] if str(payload["fault"].get("sense", "normal")) == "normal" else nums["throw"],
                 "points": restore_fault_points(faulted, payload["fault"]),
             }
@@ -286,11 +284,7 @@ def evaluate_cell(payload: dict, bounds: dict) -> dict:
         missing.append("overburden_above_shallowest_horizon")
 
     extension_value = None if extension is None else float(extension["extension"])
-    flexural_removes = (
-        extension_value is not None
-        and slope not in (None, 0, 0.0)
-        and abs(extension_value) < extension_min
-    )
+    flexural_removes = extension_value is not None and slope not in (None, 0, 0.0) and abs(extension_value) < extension_min
     growth_ratio = float(growth["growth_ratio"])
     large_growth = growth_ratio >= growth_min
     large_extension = extension_value is not None and extension_value > extension_min
@@ -362,10 +356,7 @@ def evaluate_cell(payload: dict, bounds: dict) -> dict:
 def _public_guard(guard: dict | None) -> dict | None:
     if guard is None:
         return None
-    points = [
-        {"id": point["id"], "x_m": round(point["x_m"], 9), "z_m": round(point["z_m"], 9)}
-        for point in guard["points"]
-    ]
+    points = [{"id": point["id"], "x_m": round(point["x_m"], 9), "z_m": round(point["z_m"], 9)} for point in guard["points"]]
     return {
         "status": guard["status"],
         "reason": guard["reason"],
@@ -381,10 +372,7 @@ def _public_slip(slip: dict | None) -> dict | None:
     return {
         "dx_m": round(float(slip["dx_m"]), 9),
         "dz_m": round(float(slip["dz_m"]), 9),
-        "points": [
-            {"id": point["id"], "x_m": round(point["x_m"], 9), "z_m": round(point["z_m"], 9)}
-            for point in slip["points"]
-        ],
+        "points": [{"id": point["id"], "x_m": round(point["x_m"], 9), "z_m": round(point["z_m"], 9)} for point in slip["points"]],
     }
 
 

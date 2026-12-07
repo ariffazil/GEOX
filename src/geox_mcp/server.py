@@ -430,6 +430,7 @@ else:
 mcp = FastMCP(**_mcp_kwargs)
 try:
     from fastmcp_tasks import TasksExtension
+
     if hasattr(mcp, "add_extension"):
         mcp.add_extension(TasksExtension())
 except ImportError:
@@ -466,22 +467,39 @@ _register_artcraft_resqml_io(mcp, annotations=_geox_annotations("geox_resqml_io"
 # Register section-image resources (knowledge base; public Morley 2023 stratigraphy)
 import json
 from pathlib import Path as _Path
+
 _RESOURCES_DIR = _Path(__file__).parent / "resources"
 
-@mcp.resource("geox://conventions/seismic_display", description="Seismic display conventions (palettes, dash/line rules, label conventions). Claim ceiling = GEOMETRY.", mime_type="application/json")
+
+@mcp.resource(
+    "geox://conventions/seismic_display",
+    description="Seismic display conventions (palettes, dash/line rules, label conventions). Claim ceiling = GEOMETRY.",
+    mime_type="application/json",
+)
 async def _resource_seismic_display() -> dict:
     """Seismic display conventions for section-image slice."""
     return json.loads((_RESOURCES_DIR / "section_slice_conventions.json").read_text(encoding="utf-8"))
 
-@mcp.resource("geox://stratigraphy/nw_sabah/surfaces", description="NW Sabah published surface ages (Morley 2023). DRU/LIU/UIU/SRU/H-III/TOP_IVC with age ranges and citations.", mime_type="application/json")
+
+@mcp.resource(
+    "geox://stratigraphy/nw_sabah/surfaces",
+    description="NW Sabah published surface ages (Morley 2023). DRU/LIU/UIU/SRU/H-III/TOP_IVC with age ranges and citations.",
+    mime_type="application/json",
+)
 async def _resource_nw_sabah_surfaces() -> dict:
     """NW Sabah stratigraphy — Morley 2023 published ages."""
     return json.loads((_RESOURCES_DIR / "nw_sabah_surfaces.json").read_text(encoding="utf-8"))
 
-@mcp.resource("geox://discriminators/north_sabah/diapir_thrust_miiec", description="Discriminator set: NW Sabah diapir vs thrust-cored anticline vs MIEC feeder. ≥3 hypotheses with required observations, falsifiers, best tests.", mime_type="application/json")
+
+@mcp.resource(
+    "geox://discriminators/north_sabah/diapir_thrust_miiec",
+    description="Discriminator set: NW Sabah diapir vs thrust-cored anticline vs MIEC feeder. ≥3 hypotheses with required observations, falsifiers, best tests.",
+    mime_type="application/json",
+)
 async def _resource_north_sabah_discriminators() -> dict:
     """NW Sabah three-way discriminator set."""
     return json.loads((_RESOURCES_DIR / "discriminators_north_sabah.json").read_text(encoding="utf-8"))
+
 
 logger.info("Registered 9 forge tools + 3 section-image resources")
 
@@ -2867,6 +2885,7 @@ class McpSessionGuardMiddleware(BaseHTTPMiddleware):
         # Fail-closed if session id is malformed or forged
         if sid:
             import re
+
             if not re.match(r"^(?:[a-f0-9]{32}|[a-f0-9-]{36}|ANON-[a-zA-Z0-9_-]+)$", sid, re.IGNORECASE):
                 logger.warning("SESSION_GUARD: malformed/forged session id rejected: %s", sid)
                 return JSONResponse(
@@ -2939,6 +2958,7 @@ class McpLifecycleMiddleware(BaseHTTPMiddleware):
         # Fail-closed if session id is malformed or forged
         if sid:
             import re
+
             if not re.match(r"^(?:[a-f0-9]{32}|[a-f0-9-]{36}|ANON-[a-zA-Z0-9_-]+)$", sid, re.IGNORECASE):
                 logger.warning("SESSION_GUARD: malformed/forged session id rejected: %s", sid)
                 return JSONResponse(
@@ -3163,11 +3183,7 @@ class _CacheableListResponseMiddleware(BaseHTTPMiddleware):
             data = json.loads(full_body)
             result = data.get("result")
             _cacheable_keys = ("tools", "resources", "resourceTemplates", "prompts", "contents")
-            if (
-                isinstance(result, dict)
-                and any(k in result for k in _cacheable_keys)
-                and "cacheScope" not in result
-            ):
+            if isinstance(result, dict) and any(k in result for k in _cacheable_keys) and "cacheScope" not in result:
                 result["cacheScope"] = "private"
                 result["ttlMs"] = 300000
                 result["resultType"] = "complete"
@@ -3560,7 +3576,7 @@ async def health_handler(request: Request) -> JSONResponse:
     _kernel_verdict = _health["kernel_verdict"]
     _geo_status = _health["status"]
     _owner_color = "GREEN" if _geo_status == "healthy" else "AMBER"
-    _owner_reasons = [f"identity_verified" if is_geox() else "identity_unverified"] + list(_health["reason_strings"])
+    _owner_reasons = ["identity_verified" if is_geox() else "identity_unverified"] + list(_health["reason_strings"])
 
     # ── F2 TRUTH: surface drift gate (2026-07-25) ──────────────────────
     # Independent evidence about the same field the probe measures by enumeration.
@@ -3739,6 +3755,7 @@ async def ready_handler(request: Request) -> JSONResponse:
 async def geox_federation_handler(request: Request) -> JSONResponse:
     """GET /federation — Expose live 11-organ federation topology and GEOX domain mapping."""
     from geox_mcp.federation_flow import get_federation_topology
+
     return JSONResponse(get_federation_topology())
 
 
@@ -3746,6 +3763,7 @@ async def geox_flow_handler(request: Request) -> JSONResponse:
     """GET /flow — Expose arifFlow, FRAME and CHRON integration telemetry."""
     from geox_mcp.federation_flow import ARIFLOW_URL, CHRON_EPISODES_PATH, FRAME_URL
     import httpx
+
     flow_status = "UNKNOWN"
     try:
         async with httpx.AsyncClient(timeout=1.0) as client:
@@ -3764,13 +3782,15 @@ async def geox_flow_handler(request: Request) -> JSONResponse:
     except Exception:
         frame_status = "UNREACHABLE"
 
-    return JSONResponse({
-        "organ": "GEOX",
-        "flow_engine": {"url": ARIFLOW_URL, "status": flow_status},
-        "frame_witness": {"url": FRAME_URL, "status": frame_status},
-        "chron_store": {"episodes_path": str(CHRON_EPISODES_PATH), "active": CHRON_EPISODES_PATH.exists()},
-        "timestamp": datetime.now(UTC).isoformat(),
-    })
+    return JSONResponse(
+        {
+            "organ": "GEOX",
+            "flow_engine": {"url": ARIFLOW_URL, "status": flow_status},
+            "frame_witness": {"url": FRAME_URL, "status": frame_status},
+            "chron_store": {"episodes_path": str(CHRON_EPISODES_PATH), "active": CHRON_EPISODES_PATH.exists()},
+            "timestamp": datetime.now(UTC).isoformat(),
+        }
+    )
 
 
 async def status_handler(request: Request) -> JSONResponse:

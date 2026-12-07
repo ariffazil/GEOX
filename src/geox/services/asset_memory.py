@@ -1,1 +1,1 @@
-../../src/geox_core/services/asset_memory.py
+../../geox_core/services/asset_memory.py

@@ -102,7 +102,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -e ".[dev]" 2>/dev/null || pip install -e .
+        run: pip install -e ".[dev,web]" 2>/dev/null || pip install -e .
       - name: "Full Suite — canonical surface"
         # The full 2500+ test suite is local-deployment-oriented: source modules
         # and tests hardcode /root/.cache/geox, /root/geox/999_vault,

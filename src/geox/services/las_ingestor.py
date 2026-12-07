@@ -1,1 +1,1 @@
-../../src/geox_core/services/las_ingestor.py
+../../geox_core/services/las_ingestor.py

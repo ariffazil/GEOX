@@ -274,10 +274,7 @@ def _hold_envelope_for_unset_audit(tool_name: str, detail: str) -> dict[str, Any
         "governance_status": "HOLD",
         "error_code": "AUDIT_LOG_UNSET",
         "tool_name": tool_name,
-        "reason": (
-            "GEOX_AUDIT_LOG is unset. The call was not recorded, so it is not a success. "
-            + detail
-        ),
+        "reason": ("GEOX_AUDIT_LOG is unset. The call was not recorded, so it is not a success. " + detail),
         "audit_recorded": False,
     }
 

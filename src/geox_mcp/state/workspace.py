@@ -64,7 +64,7 @@ class GeoxWorkspace(BaseModel):
 
     # ── Session Metadata ────────────────────────────────────────────────────
     session_id: str | None = Field(default=None, description="MCP session ID")
-    actor_id: str = Field(default="arif-fazil", description="Actor identity — canonical sovereign ID, never default \"arif\"")
+    actor_id: str = Field(default="arif-fazil", description='Actor identity — canonical sovereign ID, never default "arif"')
     created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 

@@ -1,1 +1,1 @@
-../../src/geox_core/core/welltie.py
+../../geox_core/core/welltie.py

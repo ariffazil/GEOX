@@ -27,6 +27,7 @@ Reference: van der Baan & Fomel (2009), Chopra & Marfurt (2007).
 
 DITEMPA BUKAN DIBEI — Forged, not given.
 """
+
 from __future__ import annotations
 
 from geox.seismic.attributes.analytic import (

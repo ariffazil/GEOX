@@ -1,10 +1,11 @@
 """GEOX --airgap mode: fail-closed outbound socket blocker for corporate/VDI offline execution."""
+
 from __future__ import annotations
 
 import os
 import socket
 from contextlib import contextmanager
-from typing import Iterator
+from collections.abc import Iterator
 
 _ORIGINAL_CONNECT = socket.socket.connect
 _ORIGINAL_CREATE_CONNECTION = socket.create_connection

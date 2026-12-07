@@ -1,1 +1,1 @@
-../../../src/geox_core/skills/subsurface/stress_geomechanics.py
+../../../geox_core/skills/subsurface/stress_geomechanics.py

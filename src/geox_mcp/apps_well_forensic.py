@@ -1,4 +1,5 @@
 """SEP-1865 MCP App registration for ui://geox/well-forensic-desk.html (FastMCP 4.1.4)."""
+
 from __future__ import annotations
 
 from importlib import resources as _resources

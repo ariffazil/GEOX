@@ -218,12 +218,8 @@ async def geox_prospect(
             "net_pay_m": net_pay_m if net_pay_m is not None else vp.get("net_pay_m"),
             "porosity_range": porosity_range if porosity_range is not None else vp.get("porosity_range"),
             "sw_range": raw_sw,
-            "pressure_mpa_range": pressure_mpa_range
-            if pressure_mpa_range is not None
-            else vp.get("pressure_mpa_range"),
-            "temperature_c_range": temperature_c_range
-            if temperature_c_range is not None
-            else vp.get("temperature_c_range"),
+            "pressure_mpa_range": pressure_mpa_range if pressure_mpa_range is not None else vp.get("pressure_mpa_range"),
+            "temperature_c_range": temperature_c_range if temperature_c_range is not None else vp.get("temperature_c_range"),
             "z_range": z_range if z_range is not None else vp.get("z_range"),
             "geometry_factor_range": geometry_factor_range
             if geometry_factor_range is not None

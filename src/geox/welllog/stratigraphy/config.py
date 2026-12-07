@@ -1,1 +1,1 @@
-../../../src/geox_core/well/stratigraphy/config.py
+../../../geox_core/well/stratigraphy/config.py

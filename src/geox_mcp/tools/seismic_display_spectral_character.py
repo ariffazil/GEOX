@@ -25,6 +25,7 @@ Reference: Copilot prototype v7 (tests/fixtures/copilot_prototypes/v7_specdecomp
 
 DITEMPA BUKAN DIBEI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import base64
@@ -48,12 +49,8 @@ logger = logging.getLogger("geox.seismic_display_spectral_character")
 TOOL_NAME = "geox_seismic_display_spectral_character"
 
 # Resources referenced
-SURVEY_SEGMENTS_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "resources", "survey_segments.json"
-)
-COLORMAP_REGISTRY_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "resources", "colormap_registry.json"
-)
+SURVEY_SEGMENTS_PATH = os.path.join(os.path.dirname(__file__), "..", "resources", "survey_segments.json")
+COLORMAP_REGISTRY_PATH = os.path.join(os.path.dirname(__file__), "..", "resources", "colormap_registry.json")
 
 # Allowed ordinal tiers (per spec change #5)
 ORDINAL_TIERS = ["highest", "high", "mid", "low", "lowest", "no_evidence"]
@@ -76,18 +73,16 @@ REFUSE_OPERATIONS = {
 
 
 def _load_survey_segments() -> dict:
-    with open(SURVEY_SEGMENTS_PATH, "r", encoding="utf-8") as f:
+    with open(SURVEY_SEGMENTS_PATH, encoding="utf-8") as f:
         return json.load(f)
 
 
 def _load_colormap_registry() -> dict:
-    with open(COLORMAP_REGISTRY_PATH, "r", encoding="utf-8") as f:
+    with open(COLORMAP_REGISTRY_PATH, encoding="utf-8") as f:
         return json.load(f)
 
 
-def _load_artifact_from_registry(
-    artifact_ref: str, vault_root: Path | None = None
-) -> bytes | None:
+def _load_artifact_from_registry(artifact_ref: str, vault_root: Path | None = None) -> bytes | None:
     """Resolve geox://artifact/* to bytes from local artifact store."""
     vault = vault_root or Path("/root/GEOX/999_vault")
     # Map geox:// to filesystem path
@@ -103,9 +98,7 @@ def _load_artifact_from_registry(
         return None
 
 
-def _write_artifact_to_registry(
-    png_bytes: bytes, category: str, name_hint: str, vault_root: Path | None = None
-) -> str:
+def _write_artifact_to_registry(png_bytes: bytes, category: str, name_hint: str, vault_root: Path | None = None) -> str:
     """Persist bytes and return a content-addressed artifact_ref."""
     vault = vault_root or Path("/root/GEOX/999_vault")
     sha = hashlib.sha256(png_bytes).hexdigest()[:16]
@@ -135,14 +128,13 @@ def _is_vps_environment() -> bool:
     """Heuristic: VPS hostname contains 'forge' or 'vps'."""
     try:
         import socket
+
         return any(token in socket.gethostname().lower() for token in ("forge", "vps"))
     except Exception:
         return False
 
 
-def classification_gate_check(
-    artifact_classification: str, segment_owner: str
-) -> tuple[bool, str | None]:
+def classification_gate_check(artifact_classification: str, segment_owner: str) -> tuple[bool, str | None]:
     """Per spec change #1: refuse PETRONAS data on VPS."""
     petronas = _is_petronas_classification(artifact_classification) or "PETRONAS" in segment_owner.upper()
     on_vps = _is_vps_environment()
@@ -181,8 +173,7 @@ def resolve_calibration(
         return float(calibration_default_value), "ms_per_pixel_row"
     if calibration_default_value is None:
         raise ValueError(
-            "calibration_default_value is None and no calibration_ref provided; "
-            "spec change #2 requires explicit units"
+            "calibration_default_value is None and no calibration_ref provided; spec change #2 requires explicit units"
         )
     return float(calibration_default_value), "ms_per_pixel_row"
 
@@ -226,9 +217,7 @@ def _compute_spectral_character(
         env = np.abs(hilbert(filtered, axis=0))
         band_envs[fc] = gaussian_filter(env, (2, 3))
     # Broadband envelope for sweetness
-    bb = np.fft.irfft(
-        spec * ((freqs > 5) & (freqs < 45)).astype(float)[:, None], n=height, axis=0
-    )
+    bb = np.fft.irfft(spec * ((freqs > 5) & (freqs < 45)).astype(float)[:, None], n=height, axis=0)
     analytic = hilbert(bb, axis=0)
     env_bb = np.abs(analytic)
     phase = np.unwrap(np.angle(analytic), axis=0)
@@ -248,9 +237,7 @@ def _compute_spectral_character(
         "minibasin_fill": (slice(height // 2, 3 * height // 4), slice(width // 3, 2 * width // 3)),
         "ivc_seal_zone": (slice(0, height // 4), slice(width // 2, width - 50)),
     }
-    zone_sweets = {
-        z: float(np.nanmedian(sweet[ys, xs])) for z, (ys, xs) in zones_defined.items()
-    }
+    zone_sweets = {z: float(np.nanmedian(sweet[ys, xs])) for z, (ys, xs) in zones_defined.items()}
     sorted_sweets = sorted(zone_sweets.values())
     n = len(sorted_sweets)
     ordinal_table = []
@@ -269,12 +256,14 @@ def _compute_spectral_character(
                 ordinal = "low"
             else:
                 ordinal = "lowest"
-        ordinal_table.append({
-            "zone_id": zone,
-            "ordinal": ordinal,
-            "sweetness_rank_pctile": round(rank_pct * 100, 1) if not np.isnan(val) else None,
-            # NO absolute Hz; NO sweetness value; only rank percentile
-        })
+        ordinal_table.append(
+            {
+                "zone_id": zone,
+                "ordinal": ordinal,
+                "sweetness_rank_pctile": round(rank_pct * 100, 1) if not np.isnan(val) else None,
+                # NO absolute Hz; NO sweetness value; only rank percentile
+            }
+        )
     # Thumbnail — small base64 PNG (256x256 max)
     thumb = img.copy()
     thumb.thumbnail((256, 256))
@@ -326,7 +315,9 @@ async def geox_seismic_display_spectral_character(
                 f"REFUSED: requested_operation={requested_operation!r} violates display-proxy prohibition. "
                 f"This tool emits CHARACTER-class ordinal descriptors only."
             ),
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Spec change #3: registry lookup BEFORE compute
@@ -339,16 +330,17 @@ async def geox_seismic_display_spectral_character(
                 f"survey_segment_unregistered: segment_id={segment_id!r}. "
                 f"Add it to resources/survey_segments.json with F13 authorization."
             ),
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
     if colormap_id not in colormaps["colormaps"]:
         return _envelope(
             status="HOLD",
-            error=(
-                f"colormap_unregistered: colormap_id={colormap_id!r}. "
-                f"Register it in resources/colormap_registry.json first."
-            ),
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            error=(f"colormap_unregistered: colormap_id={colormap_id!r}. Register it in resources/colormap_registry.json first."),
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     seg = segments["segments"][segment_id]
@@ -362,7 +354,9 @@ async def geox_seismic_display_spectral_character(
         return _envelope(
             status="HOLD",
             error=err,
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Spec change #2: calibration with explicit units
@@ -376,7 +370,9 @@ async def geox_seismic_display_spectral_character(
         return _envelope(
             status="HOLD",
             error=str(e),
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Load PNG from registry
@@ -385,7 +381,9 @@ async def geox_seismic_display_spectral_character(
         return _envelope(
             status="HOLD",
             error=f"artifact not found in registry: {png_artifact_ref}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Compute (internal — emits only ordinal + thumbnail)
@@ -395,21 +393,23 @@ async def geox_seismic_display_spectral_character(
         return _envelope(
             status="HOLD",
             error=f"computation failed: {type(e).__name__}: {e}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Persist result as a new artifact_ref
     thumbnail_b64 = result["thumbnail_png_base64"]
     # Save the thumbnail bytes to artifact store
     thumb_bytes = base64.b64decode(thumbnail_b64)
-    thumbnail_artifact_ref = _write_artifact_to_registry(
-        thumb_bytes, category="thumbnail", name_hint="spectral_char"
-    )
+    thumbnail_artifact_ref = _write_artifact_to_registry(thumb_bytes, category="thumbnail", name_hint="spectral_char")
 
     return {
         **_envelope(
             status="OK",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         ),
         "data": {
             "thumbnail_artifact_ref": thumbnail_artifact_ref,

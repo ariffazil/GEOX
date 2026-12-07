@@ -1,1 +1,1 @@
-../../../../src/geox_core/skills/subsurface/prospect/evaluate.py
+../../../../geox_core/skills/subsurface/prospect/evaluate.py

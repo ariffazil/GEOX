@@ -25,6 +25,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # Check out the PR HEAD, not GitHub's synthetic merge ref: the merge
+          # commit is generated and can never carry a REPO= trailer.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Validate REPO trailer
         run: |

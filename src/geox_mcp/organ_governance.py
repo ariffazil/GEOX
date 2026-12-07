@@ -552,10 +552,7 @@ def _check_authority_gate(
                         f"Session only has {session_authority}. "
                         f"Re-initialize with arif_init(mode='init') and request higher authority."
                     ),
-                    "fix": (
-                        f"Call arif_init(mode='init', requested_authority='{required}') "
-                        "for write access."
-                    ),
+                    "fix": (f"Call arif_init(mode='init', requested_authority='{required}') for write access."),
                 },
             },
         },
@@ -1167,6 +1164,7 @@ async def check_governance(
     # evaluate/appraise/develop is C2_EXECUTE (requires OPERATOR).
     if tool_name == "geox_prospect":
         from geox_mcp.registry import is_organ_ledger_commit
+
         effective = arguments or {}
         if isinstance(effective.get("arguments"), dict):
             effective = effective["arguments"]

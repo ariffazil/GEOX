@@ -8,6 +8,7 @@ which are the most useful for fault/fracture detection (most-positive
 highlights antiforms/fault crests; most-negative highlights synforms/
 fault troughs).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -33,30 +34,26 @@ def _curvature_from_dip(
 
     # Eigenvalues of 2x2 tensor
     trace = jxx + jyy
-    det = jxx * jyy - jxy ** 2
-    disc = np.sqrt(np.clip(trace ** 2 - 4.0 * det, 0.0, None))
+    det = jxx * jyy - jxy**2
+    disc = np.sqrt(np.clip(trace**2 - 4.0 * det, 0.0, None))
     lambda1 = 0.5 * (trace + disc)
     lambda2 = 0.5 * (trace - disc)
 
     # Convert eigenvalues to curvature proxy
     # (true curvature requires dip-magnitude + spatial scaling; this is the proxy)
-    scale = curvature_sigma ** 2  # smoothing scale
+    scale = curvature_sigma**2  # smoothing scale
     k1 = lambda1 / (scale + 1e-12)
     k2 = lambda2 / (scale + 1e-12)
     return k1, k2
 
 
-def curvature_most_positive(
-    volume: np.ndarray, sigma: float = 1.0, curvature_sigma: float = 2.0
-) -> np.ndarray:
+def curvature_most_positive(volume: np.ndarray, sigma: float = 1.0, curvature_sigma: float = 2.0) -> np.ndarray:
     """Most-positive principal curvature (highlights antiforms/fault crests)."""
     k1, _ = _curvature_from_dip(volume, sigma=sigma, curvature_sigma=curvature_sigma)
     return k1
 
 
-def curvature_most_negative(
-    volume: np.ndarray, sigma: float = 1.0, curvature_sigma: float = 2.0
-) -> np.ndarray:
+def curvature_most_negative(volume: np.ndarray, sigma: float = 1.0, curvature_sigma: float = 2.0) -> np.ndarray:
     """Most-negative principal curvature (highlights synforms/fault troughs)."""
     _, k2 = _curvature_from_dip(volume, sigma=sigma, curvature_sigma=curvature_sigma)
     return k2

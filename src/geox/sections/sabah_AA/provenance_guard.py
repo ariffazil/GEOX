@@ -10,6 +10,7 @@ Checks (from MODEL_PROVENANCE_MATRIX.md §4):
  6 'plate' only in allowed tectonic usages
 Usage: python3 provenance_guard.py  (exit 0 = PASS)
 """
+
 import json
 import re
 import sys
@@ -19,19 +20,19 @@ HERE = pathlib.Path(__file__).resolve().parent
 PAGE = pathlib.Path("/root/arif-fazil.com/sites/arif-fazil.com/public/earth/kinabalu-cross-section.html")
 prov = json.loads((HERE / "model_provenance.json").read_text())
 html = PAGE.read_text()
-js = "\n".join(re.findall(r'<script(?![^>]*src)[^>]*>(.*?)</script>', html, re.S))
+js = "\n".join(re.findall(r"<script(?![^>]*src)[^>]*>(.*?)</script>", html, re.S))
 fails = []
 
 # 1. Morley attribution scope
 for mm in re.finditer(r'[^<>"]{0,120}Morley[^<>"]{0,120}', js):
     w = mm.group(0).lower()
-    if re.search(r'\bplate|underthrust|three', w):
+    if re.search(r"\bplate|underthrust|three", w):
         fails.append(f"MORLEY-SCOPE: '{mm.group(0).strip()[:100]}'")
-    if re.search(r'morley[^<>"]{0,40}(2023|et al)', w) and re.search(r'\bslab|drip|oceanic', w):
+    if re.search(r'morley[^<>"]{0,40}(2023|et al)', w) and re.search(r"\bslab|drip|oceanic", w):
         fails.append(f"MORLEY-2023-DEEP: '{mm.group(0).strip()[:100]}'")
 
 # 3. Model A untested
-if 'UNTESTED WORKING HYPOTHESIS' not in js:
+if "UNTESTED WORKING HYPOTHESIS" not in js:
     fails.append("MODEL-A: missing UNTESTED status")
 if re.search(r'key: "A[^"]*".{0,400}status: "(?!UNTESTED)', js, re.S):
     fails.append("MODEL-A: status not UNTESTED")
@@ -51,12 +52,22 @@ for ln in data["XS"]["lines"]:
         fails.append(f"PROVENANCE-MISSING: line:{ln['id']}")
 
 # 5. stale name ban
-if re.search(r'magmatic ridge', html, re.I):
+if re.search(r"magmatic ridge", html, re.I):
     fails.append("STALE-NAME: 'magmatic ridge' appeared")
 
 # 6. 'plate' usage whitelist
-allowed = ("upper plate", "lower plate", "plate-scale", "plate-driving", "down-going plate",
-           "elastic plate", "flat-plate", "former lower plate", "plate convergence", "plates, and the moho")
+allowed = (
+    "upper plate",
+    "lower plate",
+    "plate-scale",
+    "plate-driving",
+    "down-going plate",
+    "elastic plate",
+    "flat-plate",
+    "former lower plate",
+    "plate convergence",
+    "plates, and the moho",
+)
 for mm in re.finditer(r'[^<>"]{0,60}plate[^<>"]{0,60}', html, re.I):
     w = mm.group(0).lower()
     if "template" in w or "—" in w[:40]:  # css/template noise
@@ -71,15 +82,24 @@ for e in prov["entries"]:
             try:
                 zmax = float(e["depth_interval_km"].split(" to ")[1])
                 if zmax > 8.0 and "UNKNOWN" not in e["limitation"]:
-                    fails.append(f"DEEP-GEOMETRY-FROM-SHALLOW-SOURCE: {e['visual_id']} zmax={zmax} (no deep-continuation UNKNOWN note)")
+                    fails.append(
+                        f"DEEP-GEOMETRY-FROM-SHALLOW-SOURCE: {e['visual_id']} zmax={zmax} (no deep-continuation UNKNOWN note)"
+                    )
             except Exception:
                 pass
 
 
 # 7. H-EXT-01 scope-patch rules (figure grammar)
 rscript = (HERE / "render_hext01.py").read_text()
-for req in ("SOURCE-CONSTRAINED", "POSSIBLE", "STRAIN FIELD", "preferred_hypothesis = null",
-            "NOT deep", "NOT an imaged conduit", "Greenfield"):
+for req in (
+    "SOURCE-CONSTRAINED",
+    "POSSIBLE",
+    "STRAIN FIELD",
+    "preferred_hypothesis = null",
+    "NOT deep",
+    "NOT an imaged conduit",
+    "Greenfield",
+):
     if req not in rscript:
         fails.append(f"H01-GRAMMAR: missing '{req}' in figure script")
 for bad in ("confirmed corridor", "through all Sabah"):

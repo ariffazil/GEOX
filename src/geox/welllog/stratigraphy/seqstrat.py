@@ -1,1 +1,1 @@
-../../../src/geox_core/well/stratigraphy/seqstrat.py
+../../../geox_core/well/stratigraphy/seqstrat.py

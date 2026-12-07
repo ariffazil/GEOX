@@ -77,9 +77,15 @@ def solve_inverse_volumetrics(
     # T2 (2026-11-24): None = not supplied. Resolve defaults here so provenance can
     # tell a caller's value (INPUT) from a default (DEFAULT/ASSUMPTION).
     _given = {
-        "claimed_giip_tcf": claimed_giip_tcf, "net_pay_m": net_pay_m, "porosity_range": porosity_range,
-        "sw_range": sw_range, "pressure_mpa_range": pressure_mpa_range, "temperature_c_range": temperature_c_range,
-        "z_range": z_range, "geometry_factor_range": geometry_factor_range, "co2_fraction": co2_fraction,
+        "claimed_giip_tcf": claimed_giip_tcf,
+        "net_pay_m": net_pay_m,
+        "porosity_range": porosity_range,
+        "sw_range": sw_range,
+        "pressure_mpa_range": pressure_mpa_range,
+        "temperature_c_range": temperature_c_range,
+        "z_range": z_range,
+        "geometry_factor_range": geometry_factor_range,
+        "co2_fraction": co2_fraction,
         "recovery_factor": recovery_factor,
     }
     supplied_fields = sorted(k for k, v in _given.items() if v is not None)
@@ -290,10 +296,10 @@ def solve_inverse_volumetrics(
             "n_sims": n,
             "standard_error": round(primary_area_se if primary_area_se is not None else 0.0, 6),
             "percentile_convention": "petroleum_descending",
-        "percentile_convention_note": (
-            "SPE-PRMS sense: P90 is the LOW case (exceeded with 90 % probability) and P10 the HIGH; "
-            "p90 <= p50 <= p10 in every distribution above."
-        ),
+            "percentile_convention_note": (
+                "SPE-PRMS sense: P90 is the LOW case (exceeded with 90 % probability) and P10 the HIGH; "
+                "p90 <= p50 <= p10 in every distribution above."
+            ),
             "rng_stream": "np.random.default_rng",
         },
         "input_provenance": default_provenance,

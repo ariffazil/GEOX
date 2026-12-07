@@ -1,1 +1,1 @@
-../../../src/geox_core/well/stratigraphy/excel.py
+../../../geox_core/well/stratigraphy/excel.py

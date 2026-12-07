@@ -153,7 +153,8 @@ def verify_ingest_independent(
                 {
                     "name": "uwi_match",
                     "passed": True,
-                    "detail": f"UWI={header_uwi}" + (" (stored UWI was inferred, not compared)" if stored_uwi_is_inferred and stored_uwi else ""),
+                    "detail": f"UWI={header_uwi}"
+                    + (" (stored UWI was inferred, not compared)" if stored_uwi_is_inferred and stored_uwi else ""),
                 }
             )
             passed += 1

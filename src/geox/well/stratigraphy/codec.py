@@ -1,1 +1,1 @@
-../../../src/geox_core/well/stratigraphy/codec.py
+../../../geox_core/well/stratigraphy/codec.py

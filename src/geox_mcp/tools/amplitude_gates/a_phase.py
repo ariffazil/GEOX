@@ -14,9 +14,6 @@ def gate_a_phase(framework: dict[str, Any]) -> dict[str, Any]:
     return stub_gate(
         "A-PHASE",
         framework,
-        invariant=(
-            "wavelet extracted AND phase residual bounded AND phase_state == ZERO_PHASE; "
-            "otherwise UNMEASURED"
-        ),
+        invariant=("wavelet extracted AND phase residual bounded AND phase_state == ZERO_PHASE; otherwise UNMEASURED"),
         evidence_refs=["TODO: cite wavelet phase extraction reference"],
     )
