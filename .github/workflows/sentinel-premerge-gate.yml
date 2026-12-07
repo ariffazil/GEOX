@@ -88,7 +88,11 @@ jobs:
           import urllib.request
 
           README = "README.md"
-          SURFACE = "CANONICAL_PUBLIC_SURFACE.json"
+          _surface_candidates = [
+              "CANONICAL_PUBLIC_SURFACE.json",
+              "src/geox_mcp/generated/CANONICAL_PUBLIC_SURFACE.json",
+          ]
+          SURFACE = next((p for p in _surface_candidates if os.path.exists(p)), _surface_candidates[0])
           health_url = os.environ["GEOX_HEALTH_URL"]
           mcp_url = os.environ["GEOX_MCP_URL"]
           secret_session = os.environ.get("MCP_SESSION_ID", "").strip()
