@@ -74,7 +74,7 @@ truth_rule: live :8081/health + tools/list beat any static count in prose
   were actually supplied.
 - External security evaluation — none published ([SECURITY.md](./SECURITY.md)).
 - Earth Witness chat is local-only; public exposure is a pending Class-B decision.
-- Five public tools belong to no capability pack — callable but undiscoverable ([gap row](#evidence--gaps)).
+- Two public tools — `geox_grid` and `geox_resqml_io` — belong to no capability pack: callable, but absent from every discovery profile ([gap row](#evidence--gaps)). (Was "five" until 2026-12-08: those five are now packed; these two arrived unpacked with ArtCraft S9b on 2026-11-24.)
 - GitHub may still serve dangling pre-rewrite commit SHAs from the 2026-10-08 history purge (follow-up open).
 - Whether `geox_temporal` production analytics belong to WEALTH or GEOX — a held federation-policy decision.
 - **The physical-reality graph is a contract, not a capability.** `EarthGraph` (`src/geox/egs/models/entities.py`) is instantiated at startup and has never been mutated: the runtime log reads `EGS state initialized: graph v1, claims=0, provenance_chains=0` at every start, and the tools that would fill it are not registered (`server.py` has `# register_egs_tools(mcp)` commented out). Census: 111 typed nodes, 92 edges, **0** binding an entity to another entity. See `scripts/earth_graph_census.py` and the [Physical Reality Graph contract](./docs/PHYSICAL-REALITY-GRAPH-CONTRACT.md).
@@ -233,6 +233,7 @@ Known, held, not papered over.
 |---|---|---|
 | Internal well-evaluation data once committed (Kinabalu pack, 2026-10-01) | **PURGED 2026-10-08 (F13 sovereign decision)** — values removed from tree and git history; wells de-identified (DW-A, INB-1..n); synthesis retained | Residual: GitHub may serve dangling pre-rewrite commit SHAs until a support-side cache purge — **follow-up open**; originals + identity ledger in a private VPS store outside all repos |
 | 5 witness-spine tools | In pack `earth_witness`, profile `earth_witness` | Operator-gated. Not in default, specialist, or research. Unlisted there by design |
+| 2 public tools in no capability pack (`geox_grid`, `geox_resqml_io`) | **MEASURED 2026-12-08** — absent from all 4 packs and all 5 discovery profiles (both `tools_manifest.yaml` and `generated/CANONICAL_PUBLIC_SURFACE.json` agree: 29 public, 27 packed) | Added 2026-11-24 by ArtCraft S9b (manifest 27→29) without a pack assignment; `family: unclassified`, tier Z. Packing = discovery-policy decision (who owns `earth_structure` placement), not a code fix |
 | `/health.arifos_deployment_drift` | arifOS tree only | Renamed 2026-11-11. `/health.geox_source_drift` compares `/opt/geox` HEAD with that repo's origin/main |
 | Runtime vs source currency | See the generated runtime-commit line above | Operational, not a code defect — redeploy from `main` closes it |
 | `geox_temporal` (decline/RRR) vs WEALTH ownership | HELD decision | Which organ owns production-analytics is a federation-policy call, not a code fix |
