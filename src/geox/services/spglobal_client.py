@@ -1,1 +1,1 @@
-../../src/geox_core/services/spglobal_client.py
+../../geox_core/services/spglobal_client.py

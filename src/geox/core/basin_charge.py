@@ -1,1 +1,1 @@
-../../src/geox_core/core/basin_charge.py
+../../geox_core/core/basin_charge.py

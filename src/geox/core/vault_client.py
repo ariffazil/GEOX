@@ -1,1 +1,1 @@
-../../src/geox_core/core/vault_client.py
+../../geox_core/core/vault_client.py

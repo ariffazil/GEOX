@@ -1,1 +1,1 @@
-../../../src/geox_core/well/stratigraphy/sensing.py
+../../../geox_core/well/stratigraphy/sensing.py

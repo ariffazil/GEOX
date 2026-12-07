@@ -1,1 +1,1 @@
-../../src/geox_core/core/geox_data.py
+../../geox_core/core/geox_data.py

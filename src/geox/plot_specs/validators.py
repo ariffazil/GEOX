@@ -1,1 +1,1 @@
-../../src/geox_core/plot_specs/validators.py
+../../geox_core/plot_specs/validators.py

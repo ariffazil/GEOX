@@ -1,1 +1,1 @@
-../../src/geox_core/plot_specs/schemas.py
+../../geox_core/plot_specs/schemas.py

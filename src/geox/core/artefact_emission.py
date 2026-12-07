@@ -1,1 +1,1 @@
-../../src/geox_core/core/artefact_emission.py
+../../geox_core/core/artefact_emission.py
