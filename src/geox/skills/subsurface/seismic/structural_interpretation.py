@@ -1,1 +1,1 @@
-../../../../src/geox_core/skills/subsurface/seismic/structural_interpretation.py
+../../../../geox_core/skills/subsurface/seismic/structural_interpretation.py

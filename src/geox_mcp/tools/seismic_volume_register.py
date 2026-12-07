@@ -9,6 +9,7 @@ This is the bridge that turns "yes for PNG" into "yes for SEG-Y".
 
 DITEMPA BUKAN DIBEI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -66,9 +67,7 @@ def _infer_domain_from_sample_interval(dt_ms: float) -> str:
 async def geox_seismic_volume_register(
     segy_path: str,
     survey_id: str | None = None,
-    classification: Literal[
-        "PUBLIC", "INTERNAL", "CONFIDENTIAL", "DERIVED_FROM_CONFIDENTIAL"
-    ] = "INTERNAL",
+    classification: Literal["PUBLIC", "INTERNAL", "CONFIDENTIAL", "DERIVED_FROM_CONFIDENTIAL"] = "INTERNAL",
     actor_id: str = "kimi-code/FI-008",
     session_id: str | None = None,
     trace_id: str | None = None,
@@ -97,7 +96,9 @@ async def geox_seismic_volume_register(
         return _envelope(
             status="HOLD",
             error=f"file not found: {segy_path}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Compute SHA256 of file contents
@@ -113,12 +114,15 @@ async def geox_seismic_volume_register(
         return _envelope(
             status="HOLD",
             error=f"failed to hash file: {type(e).__name__}: {e}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Open with segyio
     try:
         import segyio
+
         with segyio.open(segy_path, "r", strict=False) as segy:
             n_traces = segy.tracecount
             samples_arr = segy.samples
@@ -158,7 +162,9 @@ async def geox_seismic_volume_register(
         return _envelope(
             status="HOLD",
             error=f"failed to parse SEG-Y: {type(e).__name__}: {e}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Build manifest
@@ -217,7 +223,9 @@ async def geox_seismic_volume_register(
     return {
         **_envelope(
             status="OK",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         ),
         "data": manifest.model_dump(mode="json"),
         "provenance": provenance,

@@ -19,6 +19,7 @@ Reference: Copilot forge prompt BUILD step 3; Slice 1 of forge.
 
 DITEMPA BUKAN DIBEI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -129,9 +130,7 @@ def _infer_polarity_from_kurtosis(trace: np.ndarray) -> str:
 async def geox_seismic_polarity_register(
     volume_ref: str | None = None,
     trace: list[float] | None = None,
-    method: Literal[
-        "amplitude_spectrum_max", "kurtosis_max", "external_calibration_witness"
-    ] = "kurtosis_max",
+    method: Literal["amplitude_spectrum_max", "kurtosis_max", "external_calibration_witness"] = "kurtosis_max",
     external_polarity: Literal["SEG_NORMAL", "SEG_REVERSE", "EUROPEAN", "UNKNOWN"] | None = None,
     external_phase_deg: float | None = None,
     sample_size: int = 1000,
@@ -231,9 +230,7 @@ async def geox_seismic_polarity_register(
             trace_id=trace_id,
         )
 
-    register_id = _compute_register_id(
-        volume_ref=volume_ref, polarity=polarity, phase_deg=phase_deg, registered_by=registered_by
-    )
+    register_id = _compute_register_id(volume_ref=volume_ref, polarity=polarity, phase_deg=phase_deg, registered_by=registered_by)
     register = PolarityPhaseRegister(
         register_id=register_id,
         survey_id=None,
@@ -259,9 +256,7 @@ async def geox_seismic_polarity_register(
 # ────────────────────────────────────────────────────────────────────────────
 
 
-def _compute_register_id(
-    *, volume_ref: str | None, polarity: str, phase_deg: float, registered_by: str
-) -> str:
+def _compute_register_id(*, volume_ref: str | None, polarity: str, phase_deg: float, registered_by: str) -> str:
     """Deterministic register ID — content-addressed for reproducibility."""
     payload = f"{volume_ref}|{polarity}|{phase_deg:.3f}|{registered_by}".encode()
     digest = hashlib.sha256(payload).hexdigest()[:16]
@@ -309,6 +304,7 @@ def _envelope(
 # ────────────────────────────────────────────────────────────────────────────
 # Module-level MCP registration helper
 # ────────────────────────────────────────────────────────────────────────────
+
 
 def register_with_mcp(mcp: Any) -> None:
     """Register this tool with a fastmcp server instance.

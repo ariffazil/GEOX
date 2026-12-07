@@ -1059,10 +1059,10 @@ _tool_app_fallback: dict[str, str] = {
     # Batch F: gravmag owns dedicated studio, workspace
     "geox_gravmag_studio": "gravmag_studio",
     "geox_workspace": "workspace_v1",
-
     # ArtCraft S9b (2026-11-21): grid compute + RESQML interchange → Earth Volume
     "geox_grid": "earth_volume",
-    "geox_resqml_io": "earth_volume",}
+    "geox_resqml_io": "earth_volume",
+}
 
 
 def compact_structured_for_ui(
@@ -1203,8 +1203,7 @@ def compact_structured_for_ui(
             base[k] = {
                 sk: sv
                 for sk, sv in list(v.items())[:15]
-                if not isinstance(sv, list)
-                and (not isinstance(sv, dict) or json_dumps_len(sv) <= 600)
+                if not isinstance(sv, list) and (not isinstance(sv, dict) or json_dumps_len(sv) <= 600)
             }
             # 2026-11-27 FI-008: the [:15] slice is positional, so provenance
             # can fall past it. Measured: attribution was key #16 on the Denver
@@ -1223,9 +1222,7 @@ def compact_structured_for_ui(
             ):
                 if _pk in v and _pk not in base[k]:
                     _pv = v[_pk]
-                    if not isinstance(_pv, list) and (
-                        not isinstance(_pv, dict) or json_dumps_len(_pv) <= 600
-                    ):
+                    if not isinstance(_pv, list) and (not isinstance(_pv, dict) or json_dumps_len(_pv) <= 600):
                         base[k][_pk] = _pv
             base[f"{k}_compacted"] = True
         else:

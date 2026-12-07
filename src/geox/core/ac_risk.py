@@ -1,1 +1,1 @@
-../../src/geox_core/core/ac_risk.py
+../../geox_core/core/ac_risk.py

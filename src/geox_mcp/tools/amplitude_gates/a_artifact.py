@@ -14,9 +14,6 @@ def gate_a_artifact(framework: dict[str, Any]) -> dict[str, Any]:
     return stub_gate(
         "A-ARTIFACT",
         framework,
-        invariant=(
-            "anomaly reproducible across offset / azimuth / vintage AND not a multiple, "
-            "sideswipe, or migration swing"
-        ),
+        invariant=("anomaly reproducible across offset / azimuth / vintage AND not a multiple, sideswipe, or migration swing"),
         evidence_refs=["TODO: cite artifact / multiple reference"],
     )

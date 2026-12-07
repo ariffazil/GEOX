@@ -1,1 +1,1 @@
-../../src/geox_core/services/__init__.py
+../../geox_core/services/__init__.py

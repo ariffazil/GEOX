@@ -8,6 +8,7 @@ window. CWT is deferred to P1.
 
 Output: amplitude per (time, frequency) bin, normalized.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -44,9 +45,7 @@ def spectral_voice(
     # Apply per-trace STFT
     n_samples = volume.shape[-1]
     if n_samples < window_samples:
-        raise ValueError(
-            f"trace too short ({n_samples} samples) for window ({window_samples})"
-        )
+        raise ValueError(f"trace too short ({n_samples} samples) for window ({window_samples})")
 
     # Build frequency-domain Gaussian bandpass centered on target
     freqs = np.fft.rfftfreq(n_samples, d=sample_interval_s)

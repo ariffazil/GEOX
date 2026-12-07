@@ -178,10 +178,7 @@ def shear_to_paleoslope(
     A nonzero slope with force_flatten is refused and the coordinates are
     returned unchanged. Points that already lie on the datum do not move.
     """
-    original = [
-        {"id": str(p["id"]), "x_m": float(p["x_m"]), "z_m": float(p["z_m"])}
-        for p in points
-    ]
+    original = [{"id": str(p["id"]), "x_m": float(p["x_m"]), "z_m": float(p["z_m"])} for p in points]
     if force_flatten and abs(slope) > 1e-12:
         return {
             "status": "BLOCKED",
@@ -268,7 +265,9 @@ def restore_fault_points(points: list[dict], fault: dict) -> list[dict]:
     return restored
 
 
-def unfaulted_datum_points(x_min_m: float, x_max_m: float, trace_x_m: float, slope: float, z0: float, datum_id: str) -> list[dict]:
+def unfaulted_datum_points(
+    x_min_m: float, x_max_m: float, trace_x_m: float, slope: float, z0: float, datum_id: str
+) -> list[dict]:
     xs = (float(x_min_m), float(trace_x_m), float(x_max_m))
     return [{"id": datum_id, "x_m": x, "z_m": float(z0) + float(slope) * x} for x in xs]
 
@@ -292,10 +291,7 @@ def faulted_datum_points(
         (hw_start, float(throw_m)),
         (float(x_max_m), float(throw_m)),
     )
-    return [
-        {"id": datum_id, "x_m": x, "z_m": float(z0) + float(slope) * x + extra}
-        for x, extra in samples
-    ]
+    return [{"id": datum_id, "x_m": x, "z_m": float(z0) + float(slope) * x + extra} for x, extra in samples]
 
 
 def shale_account(

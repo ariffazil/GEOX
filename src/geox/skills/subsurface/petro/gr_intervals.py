@@ -1,1 +1,1 @@
-../../../../src/geox_core/skills/subsurface/petro/gr_intervals.py
+../../../../geox_core/skills/subsurface/petro/gr_intervals.py

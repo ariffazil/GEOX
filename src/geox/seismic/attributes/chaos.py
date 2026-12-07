@@ -6,6 +6,7 @@ Per the Copilot forge prompt, chaos has multiple definitions across
 vendors — we use the canonical 1 - coherence definition (Bahorich & Farmer
 1995, normalized to [0, 1]).
 """
+
 from __future__ import annotations
 
 import numpy as np

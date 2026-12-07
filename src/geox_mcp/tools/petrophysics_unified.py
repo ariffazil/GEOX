@@ -237,7 +237,16 @@ async def geox_petrophysics(
             gr = np.asarray(curves.get("GR") or curves.get("gr") or [], dtype=float)
             rhob = np.asarray(curves.get("RHOB") or curves.get("rhob") or [], dtype=float)
             nphi = np.asarray(curves.get("NPHI") or curves.get("nphi") or curves.get("NPHI_SAN") or [], dtype=float)
-            rt = np.asarray(curves.get("RT") or curves.get("rt") or curves.get("RES") or curves.get("res") or curves.get("M2R9") or curves.get("ILD") or [], dtype=float)
+            rt = np.asarray(
+                curves.get("RT")
+                or curves.get("rt")
+                or curves.get("RES")
+                or curves.get("res")
+                or curves.get("M2R9")
+                or curves.get("ILD")
+                or [],
+                dtype=float,
+            )
             depth = np.asarray(depth_m, dtype=float)
             # Mask out NULL (-999.25 typical for LAS)
             null = -999.25
@@ -297,9 +306,13 @@ async def geox_petrophysics(
 
             computation_notes = []
             if sw_clipped_flag:
-                computation_notes.append("sw_clipped_at_1.0: one or more Archie Sw samples exceeded 1.0 (unphysical water saturation) and were clipped to 1.0.")
+                computation_notes.append(
+                    "sw_clipped_at_1.0: one or more Archie Sw samples exceeded 1.0 (unphysical water saturation) and were clipped to 1.0."
+                )
             if nphi.size > 0 and not np.all(np.isnan(nphi)):
-                computation_notes.append("nphi_unused_in_wyllie: NPHI curve supplied but unused in density-porosity (Wyllie) calculation.")
+                computation_notes.append(
+                    "nphi_unused_in_wyllie: NPHI curve supplied but unused in density-porosity (Wyllie) calculation."
+                )
 
             # Stats
             def pct(a, p):

@@ -1,1 +1,1 @@
-../../src/geox_core/core/bias_detector.py
+../../geox_core/core/bias_detector.py

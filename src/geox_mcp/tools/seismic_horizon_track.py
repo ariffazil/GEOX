@@ -11,6 +11,7 @@ The output geometry is what the rest of GEOX consumes:
 
 DITEMPA BUKAN DIBEI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -30,9 +31,7 @@ logger = logging.getLogger("geox.seismic_horizon_track")
 TOOL_NAME = "geox_seismic_horizon_track"
 
 
-def _find_peak_in_window(
-    trace: np.ndarray, center_idx: int, half_window: int, phase_event: str
-) -> tuple[int, float]:
+def _find_peak_in_window(trace: np.ndarray, center_idx: int, half_window: int, phase_event: str) -> tuple[int, float]:
     """Find the peak/trough/zero crossing closest to center within the window.
 
     Returns: (sample_index, confidence) where confidence ∈ [0, 1] is the
@@ -117,13 +116,17 @@ async def geox_seismic_horizon_track(
         return _envelope(
             status="HOLD",
             error="volume (3D nested list) required; volume_ref path is HOLD per Canon #0",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
     if not seeds or len(seeds) < 1:
         return _envelope(
             status="HOLD",
             error="at least one seed required",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     arr = np.asarray(volume, dtype=np.float64)
@@ -131,7 +134,9 @@ async def geox_seismic_horizon_track(
         return _envelope(
             status="HOLD",
             error=f"volume must be 3D, got {arr.ndim}D with shape {arr.shape}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Optional smoothing on input
@@ -143,7 +148,6 @@ async def geox_seismic_horizon_track(
     # Build tracks per seed column (each seed = one trace column to track)
     # The horizon is a surface, so we need a 2D grid of (x, y) positions with one z each
     n_iline, n_xline, n_sample = arr.shape
-    seeds_set = set((s[0], s[1]) for s in seeds)
 
     # Map (iline, xline) -> sample + confidence
     # Start from seeds; expand to all iline/xline columns via connected-component or sweep
@@ -162,6 +166,7 @@ async def geox_seismic_horizon_track(
     # Expand via nearest-neighbor propagation from seeds to all (i, x) pairs
     # Simple flood-fill: BFS from seed positions
     from collections import deque
+
     queue = deque(tracked.keys())
     while queue:
         i, x = queue.popleft()
@@ -178,10 +183,12 @@ async def geox_seismic_horizon_track(
             sample_idx, conf = _find_peak_in_window(trace, center_k, half_window, phase_event)
             # If the search failed (no clear peak), mark as stopped
             if conf < 0.05:
-                stopped.append({
-                    "region": {"iline": ni, "xline": nx},
-                    "reason": "low_confidence",
-                })
+                stopped.append(
+                    {
+                        "region": {"iline": ni, "xline": nx},
+                        "reason": "low_confidence",
+                    }
+                )
                 continue
             tracked[(ni, nx)] = (sample_idx, conf)
             queue.append((ni, nx))
@@ -189,7 +196,7 @@ async def geox_seismic_horizon_track(
     # Build SurfaceMesh from tracked grid
     vertices_3d = []
     confidence = []
-    for (i, x) in sorted(tracked.keys()):
+    for i, x in sorted(tracked.keys()):
         k, c = tracked[(i, x)]
         vertices_3d.append((float(i), float(x), float(k)))
         confidence.append(float(c))
@@ -198,7 +205,9 @@ async def geox_seismic_horizon_track(
         return _envelope(
             status="HOLD",
             error=f"insufficient vertices tracked: {len(vertices_3d)} (need >= 3 for mesh)",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Build faces: triangulate the (i, x) grid via simple row-strip
@@ -207,14 +216,14 @@ async def geox_seismic_horizon_track(
     faces: list[tuple[int, int, int]] = []
     # Group by iline
     by_iline: dict[int, list[tuple[int, int]]] = {}
-    for (i, x) in idx_map.keys():
+    for i, x in idx_map.keys():
         by_iline.setdefault(i, []).append((x, idx_map[(i, x)]))
     sorted_ilines = sorted(by_iline.keys())
     for i_idx in range(len(sorted_ilines) - 1):
         i_a = sorted_ilines[i_idx]
         i_b = sorted_ilines[i_idx + 1]
-        for (x_a, v_a) in by_iline[i_a]:
-            for (x_b, v_b) in by_iline[i_b]:
+        for x_a, v_a in by_iline[i_a]:
+            for x_b, v_b in by_iline[i_b]:
                 if abs(x_b - x_a) == 1:
                     faces.append((v_a, v_b, v_a))
                     break
@@ -251,7 +260,9 @@ async def geox_seismic_horizon_track(
     return {
         **_envelope(
             status="OK",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         ),
         "data": mesh.model_dump(mode="json"),
         "provenance": provenance,

@@ -1,1 +1,1 @@
-../../../../src/geox_core/skills/subsurface/maps/visualization.py
+../../../../geox_core/skills/subsurface/maps/visualization.py

@@ -14,6 +14,7 @@ this tool does not lift that gate.
 Reference: Copilot forge prompt BUILD step 4 of the section-image slice.
 DITEMPA BUKAN DIBERI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import base64
@@ -35,14 +36,12 @@ logger = logging.getLogger("geox.seismic_render_publication")
 
 TOOL_NAME = "geox_seismic_render_publication"
 
-DEFAULT_CONVENTIONS_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "resources", "section_slice_conventions.json"
-)
+DEFAULT_CONVENTIONS_PATH = os.path.join(os.path.dirname(__file__), "..", "resources", "section_slice_conventions.json")
 
 
 def _load_conventions(path: str | None = None) -> dict:
     p = path or DEFAULT_CONVENTIONS_PATH
-    with open(p, "r", encoding="utf-8") as f:
+    with open(p, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -57,7 +56,7 @@ def _font(conv: dict, size_key: str = "medium"):
 def _dash_segments(draw: ImageDraw.ImageDraw, points: list, color, width: int, dash_px: int = 12, gap_px: int = 7):
     acc = 0
     on = True
-    for a, b in zip(points[:-1], points[1:]):
+    for a, b in zip(points[:-1], points[1:], strict=False):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         s = 0
         while s < L and L > 0:
@@ -165,7 +164,9 @@ async def geox_seismic_render_publication(
         return _envelope(
             status="HOLD",
             error="either png_base64 or png_path required",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     try:
@@ -177,7 +178,9 @@ async def geox_seismic_render_publication(
         return _envelope(
             status="HOLD",
             error=f"failed to load image: {type(e).__name__}: {e}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     src_hash = hashlib.sha256(img.convert("RGB").tobytes()).hexdigest()
@@ -215,7 +218,7 @@ async def geox_seismic_render_publication(
 
     # Label collision avoidance
     safe_positions = _avoid_label_collision(label_positions)
-    for (x, y), art in zip(safe_positions, overlay_artifacts or []):
+    for (x, y), art in zip(safe_positions, overlay_artifacts or [], strict=False):
         label = art.get("label", "")
         if not label:
             continue
@@ -267,7 +270,9 @@ async def geox_seismic_render_publication(
     return {
         **_envelope(
             status="OK",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         ),
         "image_base64": rendered_b64,
         "image_sha256": rendered_sha,

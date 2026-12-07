@@ -38,16 +38,34 @@ class CurveOrigin(str, Enum):
 # TVD/TVDSS are derived from deviation, so they are NOT in this set.
 _MEASURED = frozenset(
     {
-        "GR", "RHOB", "RHOZ", "NPHI", "TNPH", "DT", "DTC", "DTS", "AC",
-        "RT", "ILD", "LLD", "LLS", "MSFL", "SP", "CALI", "HCAL", "PE", "PEF", "BS",
-        "MD", "DEPT", "DEPTH",
+        "GR",
+        "RHOB",
+        "RHOZ",
+        "NPHI",
+        "TNPH",
+        "DT",
+        "DTC",
+        "DTS",
+        "AC",
+        "RT",
+        "ILD",
+        "LLD",
+        "LLS",
+        "MSFL",
+        "SP",
+        "CALI",
+        "HCAL",
+        "PE",
+        "PEF",
+        "BS",
+        "MD",
+        "DEPT",
+        "DEPTH",
     }
 )
 
 # Deterministic transforms of measured curves — reproducible, but not evidence.
-_COMPUTED = frozenset(
-    {"VSH", "VSHALE", "PHIE", "PHIT", "PHID", "SW", "SWT", "SWE", "PERM", "NTG", "BVW", "TVD", "TVDSS"}
-)
+_COMPUTED = frozenset({"VSH", "VSHALE", "PHIE", "PHIT", "PHID", "SW", "SWT", "SWE", "PERM", "NTG", "BVW", "TVD", "TVDSS"})
 
 # Ordered: a token match wins over an exact mnemonic match, so RHOB_INTERP is
 # interpreted rather than measured.

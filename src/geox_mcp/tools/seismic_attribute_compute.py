@@ -26,6 +26,7 @@ apply the gate.
 
 DITEMPA BUKAN DIBEI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -55,9 +56,7 @@ TOOL_NAME = "geox_seismic_attribute_compute"
 CAPABILITY_MAP = {
     "geox.seismic.attr.envelope.v1": attr.envelope,
     "geox.seismic.attr.instantaneous_phase.v1": attr.instantaneous_phase,
-    "geox.seismic.attr.instantaneous_frequency.v1": lambda v: attr.instantaneous_frequency(
-        v, sample_interval_s=0.004
-    ),
+    "geox.seismic.attr.instantaneous_frequency.v1": lambda v: attr.instantaneous_frequency(v, sample_interval_s=0.004),
     "geox.seismic.attr.sweetness.v1": lambda v: attr.sweetness(v, sample_interval_s=0.004),
     "geox.seismic.attr.rms_amplitude.v1": lambda v: attr.rms_amplitude(v, window_size=5),
     "geox.seismic.attr.variance.v1": lambda v: attr.variance(v, window_size=5),
@@ -65,12 +64,8 @@ CAPABILITY_MAP = {
     "geox.seismic.attr.gst_azimuth.v1": lambda v: attr.gst_azimuth(v, sigma=1.0),
     "geox.seismic.attr.gst_coherence.v1": lambda v: attr.gst_coherence(v, window_size=5, sigma=1.0),
     "geox.seismic.attr.chaos.v1": lambda v: attr.chaos(v, window_size=5, sigma=1.0),
-    "geox.seismic.attr.curvature_most_positive.v1": lambda v: attr.curvature_most_positive(
-        v, sigma=1.0, curvature_sigma=2.0
-    ),
-    "geox.seismic.attr.curvature_most_negative.v1": lambda v: attr.curvature_most_negative(
-        v, sigma=1.0, curvature_sigma=2.0
-    ),
+    "geox.seismic.attr.curvature_most_positive.v1": lambda v: attr.curvature_most_positive(v, sigma=1.0, curvature_sigma=2.0),
+    "geox.seismic.attr.curvature_most_negative.v1": lambda v: attr.curvature_most_negative(v, sigma=1.0, curvature_sigma=2.0),
     "geox.seismic.attr.spectral_voice.v1": lambda v: attr.spectral_voice(v, target_freq_hz=25.0),
 }
 
@@ -123,10 +118,7 @@ async def geox_seismic_attribute_compute(
     if capability_id not in CAPABILITY_MAP:
         return _envelope(
             status="HOLD",
-            error=(
-                f"unknown capability_id={capability_id!r}. "
-                f"Valid: {VALID_CAPABILITIES}"
-            ),
+            error=(f"unknown capability_id={capability_id!r}. Valid: {VALID_CAPABILITIES}"),
             session_id=session_id,
             actor_id=actor_id,
             trace_id=trace_id,
@@ -135,10 +127,7 @@ async def geox_seismic_attribute_compute(
     if volume is None:
         return _envelope(
             status="HOLD",
-            error=(
-                "volume (3D nested list) required. "
-                "volume_ref → artifact-store bridge is HOLD per Canon #0."
-            ),
+            error=("volume (3D nested list) required. volume_ref → artifact-store bridge is HOLD per Canon #0."),
             session_id=session_id,
             actor_id=actor_id,
             trace_id=trace_id,
@@ -253,9 +242,7 @@ async def geox_seismic_attribute_compute(
 # ────────────────────────────────────────────────────────────────────────────
 
 
-def _compute_artifact_id(
-    *, capability_id: str, parent_artifact_id: str, stats: dict
-) -> str:
+def _compute_artifact_id(*, capability_id: str, parent_artifact_id: str, stats: dict) -> str:
     """Content-addressed artifact ID for the computed attribute volume."""
     payload = f"{capability_id}|{parent_artifact_id}|{stats['shape']}|{stats['finite_mean']}".encode()
     digest = hashlib.sha256(payload).hexdigest()[:16]
@@ -267,6 +254,7 @@ def _compute_artifact_id(
 def _payload_hash(payload: Any) -> str:
     """SHA256 of a JSON-serializable payload."""
     import json
+
     blob = json.dumps(payload, sort_keys=True, default=str).encode()
     return hashlib.sha256(blob).hexdigest()
 

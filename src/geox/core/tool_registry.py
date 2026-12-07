@@ -1,1 +1,1 @@
-../../src/geox_core/core/tool_registry.py
+../../geox_core/core/tool_registry.py

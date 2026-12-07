@@ -146,7 +146,7 @@ def main():
     functions = cat.get("functions", {})
 
     parts = []
-    parts.append(f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">')
+    parts.append('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">')
     parts.append(f'<meta http-equiv="Content-Security-Policy" content="{CSP}">')
     parts.append('<meta name="viewport" content="width=device-width, initial-scale=1.0">')
     parts.append(f"<title>GEOX Evidence Surfaces — {esc(cid)}</title>")
@@ -180,7 +180,7 @@ def main():
     parts.append('<div class="card">')
     for fn, spec in functions.items():
         d = spec.get("description", "") if isinstance(spec, dict) else ""
-        demo = fmt_demo.get(fn, lambda: f"<code>{esc(fn)}</code>")
+        demo = fmt_demo.get(fn, lambda fn=fn: f"<code>{esc(fn)}</code>")
         parts.append(f"<p style='margin:.5rem 0'><strong class='mono'>{esc(fn)}</strong> — {esc(d)}<br>{demo()}</p>")
     parts.append("</div>")
 

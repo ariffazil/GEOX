@@ -1,1 +1,1 @@
-../../../src/geox_core/skills/subsurface/reservoir_dynamics.py
+../../../geox_core/skills/subsurface/reservoir_dynamics.py

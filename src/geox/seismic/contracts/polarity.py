@@ -5,6 +5,7 @@ Per the GEOX Seismic Interpretation Forge Package:
 - Without it, every contrast measurement is UNKNOWN.
 - Convention per SEG: SEG_NORMAL = peak = positive amplitude (black on variable-area display).
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -16,10 +17,10 @@ POLARITY_SCHEMA = "geox.seismic.polarity-phase-register.v1"
 
 # Allowed conventions (per SEG polarity standards)
 PolarityConvention = Literal[
-    "SEG_NORMAL",       # Peak = positive, trough = negative (default)
-    "SEG_REVERSE",      # Peak = negative, trough = positive
-    "EUROPEAN",         # Variable-area black = trough
-    "UNKNOWN",          # Cannot determine — gates everything to HOLD/UNKNOWN
+    "SEG_NORMAL",  # Peak = positive, trough = negative (default)
+    "SEG_REVERSE",  # Peak = negative, trough = positive
+    "EUROPEAN",  # Variable-area black = trough
+    "UNKNOWN",  # Cannot determine — gates everything to HOLD/UNKNOWN
 ]
 
 # Polarity sign flip relative to SEG_NORMAL
@@ -65,9 +66,7 @@ class PolarityPhaseRegister(BaseModel):
 
     # The registered scope — what this register applies to
     survey_id: str | None = None
-    volume_ref: str | None = Field(
-        default=None, pattern=r"^geox://volume/[A-Za-z0-9_\-/.@]+$"
-    )
+    volume_ref: str | None = Field(default=None, pattern=r"^geox://volume/[A-Za-z0-9_\-/.@]+$")
 
     # The core declaration
     polarity: PolarityConvention = Field(

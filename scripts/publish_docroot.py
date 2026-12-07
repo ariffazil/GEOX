@@ -226,7 +226,7 @@ LANDING_PATCHES = [
 if UI_N is not None:
     # The landing's fake-curl mirrors the real /profile body, so both must
     # state the same measured app count (ui:// resources in live resources/list).
-    LANDING_PATCHES.append((f'"mcp_apps": 5', f'"mcp_apps": {UI_N}'))
+    LANDING_PATCHES.append(('"mcp_apps": 5', f'"mcp_apps": {UI_N}'))
 
 
 # ── MCP Apps manifest regeneration (2026-11-23, 333-AGI) ──

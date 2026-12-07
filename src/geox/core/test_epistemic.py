@@ -1,1 +1,1 @@
-../../src/geox_core/core/test_epistemic.py
+../../geox_core/core/test_epistemic.py

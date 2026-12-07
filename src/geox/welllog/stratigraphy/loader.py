@@ -1,1 +1,1 @@
-../../../src/geox_core/well/stratigraphy/loader.py
+../../../geox_core/well/stratigraphy/loader.py

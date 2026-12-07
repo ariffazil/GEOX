@@ -16,8 +16,7 @@ def gate_a_imp(framework: dict[str, Any]) -> dict[str, Any]:
         "A-IMP",
         framework,
         invariant=(
-            "R ≈ ΔI / 2I, I = Vp·ρ; required ΔI must be admissible under PHYSICS_9 "
-            "rock-physics ranges for the lithology prior"
+            "R ≈ ΔI / 2I, I = Vp·ρ; required ΔI must be admissible under PHYSICS_9 rock-physics ranges for the lithology prior"
         ),
         evidence_refs=["docs/PHYSICS_9_SPEC.md"],
     )

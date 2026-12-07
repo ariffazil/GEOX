@@ -123,10 +123,7 @@ def metropolis_hastings(
         diag: MCMCDiagnostics with posterior summary.
     """
     base_seed = 42 if seed is None else seed
-    chain_rngs = [
-        np.random.default_rng(np.random.SeedSequence([base_seed, c_idx]))
-        for c_idx in range(n_chains)
-    ]
+    chain_rngs = [np.random.default_rng(np.random.SeedSequence([base_seed, c_idx])) for c_idx in range(n_chains)]
 
     # Initial parameter vector + covariance
     x0 = _pack_theta(theta0)

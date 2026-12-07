@@ -452,9 +452,9 @@ async def _handle_extract_faults(
     else:
         source_data_ids = (str(raw_source_ids),)
 
-    raw_source_hashes = req.get("source_sha256s") or kwargs.get("source_sha256s") or [
-        hashlib.sha256(str(source_data_ids).encode()).hexdigest()
-    ]
+    raw_source_hashes = (
+        req.get("source_sha256s") or kwargs.get("source_sha256s") or [hashlib.sha256(str(source_data_ids).encode()).hexdigest()]
+    )
     if isinstance(raw_source_hashes, (list, tuple)):
         source_sha256s = tuple(str(h) for h in raw_source_hashes)
     else:

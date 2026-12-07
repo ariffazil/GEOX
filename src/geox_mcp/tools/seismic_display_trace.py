@@ -13,6 +13,7 @@ interpretation slice. evidence_class=DISPLAY_PROXY, claim_ceiling=GEOMETRY.
 
 DITEMPA BUKAN DIBERI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import base64
@@ -51,9 +52,9 @@ DEFAULT_AXIS_CALIBRATION = {
 
 # Default color thresholds per display convention
 DEFAULT_COLOR_CLASSES = {
-    "horizon.sru":    {"rgb": [255, 140, 0],   "tolerance": 30},
-    "horizon.uiu":    {"rgb": [0, 210, 255],   "tolerance": 30},
-    "horizon.dru":    {"rgb": [31, 42, 107],    "tolerance": 25},
+    "horizon.sru": {"rgb": [255, 140, 0], "tolerance": 30},
+    "horizon.uiu": {"rgb": [0, 210, 255], "tolerance": 30},
+    "horizon.dru": {"rgb": [31, 42, 107], "tolerance": 25},
     "horizon.uncertain": {"rgb": [230, 230, 230], "tolerance": 25},
 }
 
@@ -91,7 +92,7 @@ def _chaikin(pts: list[tuple[float, float]], iterations: int = 3) -> list[tuple[
     p = [(float(x), float(y)) for x, y in pts]
     for _ in range(iterations):
         q = [p[0]]
-        for a, b in zip(p[:-1], p[1:]):
+        for a, b in zip(p[:-1], p[1:], strict=False):
             q.append((0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]))
             q.append((0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]))
         q.append(p[-1])
@@ -214,7 +215,9 @@ async def geox_seismic_display_trace(
         return _envelope(
             status="HOLD",
             error="either png_base64 or png_path required",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     try:
@@ -227,7 +230,9 @@ async def geox_seismic_display_trace(
         return _envelope(
             status="HOLD",
             error=f"failed to load image: {type(e).__name__}: {e}",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     src_hash = hashlib.sha256(img.tobytes()).hexdigest()
@@ -246,7 +251,9 @@ async def geox_seismic_display_trace(
             return _envelope(
                 status="HOLD",
                 error=f"unknown color_class={color_class!r}. Valid: {list(DEFAULT_COLOR_CLASSES)}",
-                session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+                session_id=session_id,
+                actor_id=actor_id,
+                trace_id=trace_id,
             )
         rgb = DEFAULT_COLOR_CLASSES[color_class]["rgb"]
 
@@ -262,19 +269,14 @@ async def geox_seismic_display_trace(
                 f"no horizon segments detected for color_class={color_class}, "
                 f"rgb={rgb}, tolerance={tolerance}, region=({x_min},{y_min})-({x_max},{y_max})"
             ),
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     polylines: list[Polyline] = []
     for i, seg in enumerate(segments):
-        poly_id = f"geox://artifact/horizon-{color_class.replace('.','-')}-{src_hash[:8]}-seg{i:02d}"
-        # Compute simple confidence: 1 - normalized median y-jitter
-        ys = [y for _, y in seg]
-        if len(ys) > 2:
-            jitter = float(np.std(np.diff(ys)))
-            confidence = max(0.0, min(1.0, 1.0 - jitter / 30.0))
-        else:
-            confidence = 0.5
+        poly_id = f"geox://artifact/horizon-{color_class.replace('.', '-')}-{src_hash[:8]}-seg{i:02d}"
         poly = _segment_to_polyline(seg, poly_id, "INLINE_XLINE_SAMPLE", smoothing_iters)
         # Attach confidence if desired via parent metadata (we just record in envelope)
         poly_obj = Polyline.model_validate(poly.model_dump())
@@ -301,7 +303,9 @@ async def geox_seismic_display_trace(
     return {
         **_envelope(
             status="OK",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         ),
         "data": [polyline.model_dump(mode="json") for polyline in polylines],
         "provenance": provenance,

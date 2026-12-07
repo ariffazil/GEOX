@@ -16,8 +16,7 @@ def gate_a_pol(framework: dict[str, Any]) -> dict[str, Any]:
         "A-POL",
         framework,
         invariant=(
-            "polarity ∈ {SEG_NORMAL, SEG_REVERSE} AND reproducible from a well synthetic; "
-            "otherwise UNMEASURED (never PASS)"
+            "polarity ∈ {SEG_NORMAL, SEG_REVERSE} AND reproducible from a well synthetic; otherwise UNMEASURED (never PASS)"
         ),
         evidence_refs=["TODO: cite SEG polarity convention spec"],
     )

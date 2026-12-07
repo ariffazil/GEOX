@@ -7,6 +7,7 @@ at the cost of slight efficiency.
 Per Canon #0: if polarity is UNKNOWN, callers must add behavior=UNKNOWN.
 This module is polarity-AGNOSTIC — the polarity is applied externally.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -58,9 +59,7 @@ def instantaneous_phase(volume: np.ndarray) -> np.ndarray:
     return np.angle(_analytic_signal(volume))
 
 
-def instantaneous_frequency(
-    volume: np.ndarray, sample_interval_s: float = 0.004
-) -> np.ndarray:
+def instantaneous_frequency(volume: np.ndarray, sample_interval_s: float = 0.004) -> np.ndarray:
     """Instantaneous frequency in Hz.
 
     Computed as the derivative of the UNWRAPPED phase divided by 2*pi.

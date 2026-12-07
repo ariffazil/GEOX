@@ -174,9 +174,7 @@ class PhysicsGuard:
 
     # ─── Posterior Breadth & MC Receipts ───────────────────────────────────
 
-    VALID_PERCENTILE_CONVENTIONS = frozenset(
-        {"statistical_ascending", "petroleum_descending"}
-    )
+    VALID_PERCENTILE_CONVENTIONS = frozenset({"statistical_ascending", "petroleum_descending"})
 
     def validate_mc_receipt(self, receipt: dict[str, Any] | None) -> ValidationResult:
         """Fail closed if an MC output lacks reproducible audit fields."""

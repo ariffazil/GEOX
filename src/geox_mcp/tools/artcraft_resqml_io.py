@@ -39,8 +39,9 @@ MAX_CP_CELLS = 250_000  # corner-point conversion cap (memory-burn guard)
 _SAFE_TITLE = re.compile(r"[^A-Za-z0-9 _.-]")
 
 
-def _envelope(*, status: str, session_id: str | None, actor_id: str | None, trace_id: str | None,
-              error: str | None = None) -> dict[str, Any]:
+def _envelope(
+    *, status: str, session_id: str | None, actor_id: str | None, trace_id: str | None, error: str | None = None
+) -> dict[str, Any]:
     ok = status == "OK"
     return {
         "tool_name": TOOL_NAME,
@@ -76,13 +77,25 @@ async def _export_cornerpoint(env: dict[str, Any], *, title: str, coordsv, zcorn
     try:
         xg, meta = _grid_from_arrays(coordsv, zcornsv, actnumsv)
     except ValueError as ve:
-        return {**env, "status": "HOLD", "error": f"falsification gate: {ve}",
-                "execution_status": "HOLD", "governance_status": "HOLD",
-                "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+        return {
+            **env,
+            "status": "HOLD",
+            "error": f"falsification gate: {ve}",
+            "execution_status": "HOLD",
+            "governance_status": "HOLD",
+            "coverage_score": 0.0,
+            "epistemic_label": "UNKNOWN",
+        }
     except Exception as e:
-        return {**env, "status": "HOLD", "error": f"xtgeo rejected arrays: {type(e).__name__}: {e}",
-                "execution_status": "HOLD", "governance_status": "HOLD",
-                "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+        return {
+            **env,
+            "status": "HOLD",
+            "error": f"xtgeo rejected arrays: {type(e).__name__}: {e}",
+            "execution_status": "HOLD",
+            "governance_status": "HOLD",
+            "coverage_score": 0.0,
+            "epistemic_label": "UNKNOWN",
+        }
 
     coords = np.asarray(xg._coordsv, dtype=np.float64)
     zcorn = np.asarray(xg._zcornsv, dtype=np.float32)
@@ -95,12 +108,19 @@ async def _export_cornerpoint(env: dict[str, Any], *, title: str, coordsv, zcorn
     qmin = q.min(axis=3)
     if not np.allclose(qmax, qmin, rtol=0.0, atol=1e-6):
         split_count = int((qmax - qmin > 1e-6).any(axis=2).sum())
-        return {**env, "status": "HOLD",
-                "error": (f"alignment gate: {split_count} pillar planes carry split/kinked corners; "
-                          "export_cornerpoint_epc supports ALIGNED grids only (split-pillar "
-                          "conversion is a designed later stage)"),
-                "execution_status": "HOLD", "governance_status": "HOLD",
-                "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+        return {
+            **env,
+            "status": "HOLD",
+            "error": (
+                f"alignment gate: {split_count} pillar planes carry split/kinked corners; "
+                "export_cornerpoint_epc supports ALIGNED grids only (split-pillar "
+                "conversion is a designed later stage)"
+            ),
+            "execution_status": "HOLD",
+            "governance_status": "HOLD",
+            "coverage_score": 0.0,
+            "epistemic_label": "UNKNOWN",
+        }
 
     try:
         xbulk = None
@@ -139,9 +159,15 @@ async def _export_cornerpoint(env: dict[str, Any], *, title: str, coordsv, zcorn
         grid.create_xml()
         m.store_epc(epc)
     except Exception as e:
-        return {**env, "status": "HOLD", "error": f"resqpy export failed: {type(e).__name__}: {e}",
-                "execution_status": "HOLD", "governance_status": "HOLD",
-                "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+        return {
+            **env,
+            "status": "HOLD",
+            "error": f"resqpy export failed: {type(e).__name__}: {e}",
+            "execution_status": "HOLD",
+            "governance_status": "HOLD",
+            "coverage_score": 0.0,
+            "epistemic_label": "UNKNOWN",
+        }
 
     epc_bytes = Path(epc).read_bytes()
     h5_bytes = Path(h5).read_bytes()
@@ -162,15 +188,25 @@ async def _export_cornerpoint(env: dict[str, Any], *, title: str, coordsv, zcorn
         rt_volume = float(vol_vals.sum())
     extent_expected = [nlay, nrow, ncol]
     if not grid_part_present or rt_extent != extent_expected:
-        return {**env, "status": "HOLD",
-                "error": "round-trip verification failed — grid part missing or extent mismatch",
-                "execution_status": "HOLD", "governance_status": "HOLD",
-                "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+        return {
+            **env,
+            "status": "HOLD",
+            "error": "round-trip verification failed — grid part missing or extent mismatch",
+            "execution_status": "HOLD",
+            "governance_status": "HOLD",
+            "coverage_score": 0.0,
+            "epistemic_label": "UNKNOWN",
+        }
     if xbulk is not None and rt_volume is not None and abs(rt_volume - xbulk) > max(1e-3, abs(xbulk) * 1e-6):
-        return {**env, "status": "HOLD",
-                "error": f"round-trip volume mismatch: xtgeo {xbulk:.6f} vs RESQML {rt_volume:.6f}",
-                "execution_status": "HOLD", "governance_status": "HOLD",
-                "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+        return {
+            **env,
+            "status": "HOLD",
+            "error": f"round-trip volume mismatch: xtgeo {xbulk:.6f} vs RESQML {rt_volume:.6f}",
+            "execution_status": "HOLD",
+            "governance_status": "HOLD",
+            "coverage_score": 0.0,
+            "epistemic_label": "UNKNOWN",
+        }
 
     data = {
         "mode": "export_cornerpoint_epc",
@@ -185,14 +221,22 @@ async def _export_cornerpoint(env: dict[str, Any], *, title: str, coordsv, zcorn
         "h5_base64": base64.b64encode(h5_bytes).decode("ascii"),
         "h5_sha256": hashlib.sha256(h5_bytes).hexdigest(),
         "h5_bytes": len(h5_bytes),
-        "round_trip": {"grid_part_present": grid_part_present, "extent_kji": rt_extent,
-                       "bulk_volume_m3": rt_volume, "volume_matches_xtgeo": xbulk is not None},
+        "round_trip": {
+            "grid_part_present": grid_part_present,
+            "extent_kji": rt_extent,
+            "bulk_volume_m3": rt_volume,
+            "volume_matches_xtgeo": xbulk is not None,
+        },
         "computed_at": datetime.now(timezone.utc).isoformat(),
     }
-    return {**env, "data": data, "claim": None,
-            "_ui_fallback": f"RESQML corner-point grid exported (aligned): {ncol}x{nrow}x{nlay} "
-                            f"({rt_volume:.1f} m3 bulk), epc {len(epc_bytes)} B + h5 {len(h5_bytes)} B, "
-                            f"round-trip verified against xtgeo"}
+    return {
+        **env,
+        "data": data,
+        "claim": None,
+        "_ui_fallback": f"RESQML corner-point grid exported (aligned): {ncol}x{nrow}x{nlay} "
+        f"({rt_volume:.1f} m3 bulk), epc {len(epc_bytes)} B + h5 {len(h5_bytes)} B, "
+        f"round-trip verified against xtgeo",
+    }
 
 
 async def geox_resqml_io(
@@ -223,31 +267,49 @@ async def geox_resqml_io(
     tmp_dir: tempfile.TemporaryDirectory | None = None
     try:
         if mode not in ("export_regular_epc", "export_cornerpoint_epc"):
-            return {**env, "status": "HOLD",
-                    "error": f"unknown mode={mode!r}; valid: export_regular_epc, export_cornerpoint_epc",
-                    "execution_status": "HOLD", "governance_status": "HOLD",
-                    "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+            return {
+                **env,
+                "status": "HOLD",
+                "error": f"unknown mode={mode!r}; valid: export_regular_epc, export_cornerpoint_epc",
+                "execution_status": "HOLD",
+                "governance_status": "HOLD",
+                "coverage_score": 0.0,
+                "epistemic_label": "UNKNOWN",
+            }
         if mode == "export_cornerpoint_epc":
-            return await _export_cornerpoint(env, title=title, coordsv=coordsv,
-                                             zcornsv=zcornsv, actnumsv=actnumsv)
-        if (not extent_kji or len(extent_kji) != 3
-                or any((not isinstance(v, int)) or v < 1 for v in extent_kji)):
-            return {**env, "status": "HOLD",
-                    "error": "extent_kji=[nk, nj, ni] with positive ints required",
-                    "execution_status": "HOLD", "governance_status": "HOLD",
-                    "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+            return await _export_cornerpoint(env, title=title, coordsv=coordsv, zcornsv=zcornsv, actnumsv=actnumsv)
+        if not extent_kji or len(extent_kji) != 3 or any((not isinstance(v, int)) or v < 1 for v in extent_kji):
+            return {
+                **env,
+                "status": "HOLD",
+                "error": "extent_kji=[nk, nj, ni] with positive ints required",
+                "execution_status": "HOLD",
+                "governance_status": "HOLD",
+                "coverage_score": 0.0,
+                "epistemic_label": "UNKNOWN",
+            }
         nk, nj, ni = extent_kji
         if ni * nj * nk > MAX_CELLS:
-            return {**env, "status": "HOLD",
-                    "error": f"cell count {ni * nj * nk} exceeds cap {MAX_CELLS}",
-                    "execution_status": "HOLD", "governance_status": "HOLD",
-                    "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+            return {
+                **env,
+                "status": "HOLD",
+                "error": f"cell count {ni * nj * nk} exceeds cap {MAX_CELLS}",
+                "execution_status": "HOLD",
+                "governance_status": "HOLD",
+                "coverage_score": 0.0,
+                "epistemic_label": "UNKNOWN",
+            }
         for label, v in (("dxi", dxi), ("dnj", dnj), ("dnk", dnk)):
             if not isinstance(v, (int, float)) or not (v > 0) or v != v or v in (float("inf"),):
-                return {**env, "status": "HOLD",
-                        "error": f"{label} must be a positive finite number; got {v!r}",
-                        "execution_status": "HOLD", "governance_status": "HOLD",
-                        "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+                return {
+                    **env,
+                    "status": "HOLD",
+                    "error": f"{label} must be a positive finite number; got {v!r}",
+                    "execution_status": "HOLD",
+                    "governance_status": "HOLD",
+                    "coverage_score": 0.0,
+                    "epistemic_label": "UNKNOWN",
+                }
         safe_title = _SAFE_TITLE.sub("_", title)[:80] or "geox artcraft grid"
 
         import numpy as np
@@ -261,9 +323,12 @@ async def geox_resqml_io(
         m.epc_file = epc
         Path(h5).write_bytes(b"")  # resqpy write_hdf5 appends in 'a' mode
         grid = rg.RegularGrid(
-            m, extent_kji=(nk, nj, ni),
+            m,
+            extent_kji=(nk, nj, ni),
             dxyz_dkji=((0.0, 0.0, float(dxi)), (0.0, float(dnj), 0.0), (float(dnk), 0.0, 0.0)),
-            use_vertical=True, title=safe_title)
+            use_vertical=True,
+            title=safe_title,
+        )
         _ = grid.points_cached  # materialize geometry caches before write
         grid.write_hdf5()
         grid.create_xml()
@@ -287,10 +352,15 @@ async def geox_resqml_io(
             vol_vals = np.asarray(getattr(vol, "values", vol), dtype=np.float64)
             rt_volume = float(vol_vals.sum())
         if not grid_part_present or rt_extent != [nk, nj, ni]:
-            return {**env, "status": "HOLD",
-                    "error": "round-trip verification failed — grid part missing or extent mismatch",
-                    "execution_status": "HOLD", "governance_status": "HOLD",
-                    "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+            return {
+                **env,
+                "status": "HOLD",
+                "error": "round-trip verification failed — grid part missing or extent mismatch",
+                "execution_status": "HOLD",
+                "governance_status": "HOLD",
+                "coverage_score": 0.0,
+                "epistemic_label": "UNKNOWN",
+            }
 
         data = {
             "mode": "export_regular_epc",
@@ -304,19 +374,28 @@ async def geox_resqml_io(
             "h5_base64": base64.b64encode(h5_bytes).decode("ascii"),
             "h5_sha256": hashlib.sha256(h5_bytes).hexdigest(),
             "h5_bytes": len(h5_bytes),
-            "round_trip": {"grid_part_present": grid_part_present, "extent_kji": rt_extent,
-                           "bulk_volume_m3": rt_volume},
+            "round_trip": {"grid_part_present": grid_part_present, "extent_kji": rt_extent, "bulk_volume_m3": rt_volume},
             "computed_at": datetime.now(timezone.utc).isoformat(),
         }
-        return {**env, "data": data, "claim": None,
-                "_ui_fallback": f"RESQML regular grid exported: {nk}x{nj}x{ni} "
-                                f"({rt_volume:.1f} m3 bulk), epc {len(epc_bytes)} B + h5 {len(h5_bytes)} B, "
-                                f"round-trip verified"}
+        return {
+            **env,
+            "data": data,
+            "claim": None,
+            "_ui_fallback": f"RESQML regular grid exported: {nk}x{nj}x{ni} "
+            f"({rt_volume:.1f} m3 bulk), epc {len(epc_bytes)} B + h5 {len(h5_bytes)} B, "
+            f"round-trip verified",
+        }
     except Exception as e:
         logger.exception("geox_resqml_io unhandled")
-        return {**env, "status": "HOLD", "error": f"unhandled: {type(e).__name__}: {e}",
-                "execution_status": "HOLD", "governance_status": "HOLD",
-                "coverage_score": 0.0, "epistemic_label": "UNKNOWN"}
+        return {
+            **env,
+            "status": "HOLD",
+            "error": f"unhandled: {type(e).__name__}: {e}",
+            "execution_status": "HOLD",
+            "governance_status": "HOLD",
+            "coverage_score": 0.0,
+            "epistemic_label": "UNKNOWN",
+        }
     finally:
         if tmp_dir is not None:
             tmp_dir.cleanup()  # transient scratch removed — zero persistent server state
@@ -326,6 +405,7 @@ def register_with_mcp(mcp: Any, annotations: dict[str, Any] | None = None) -> No
     if annotations is None:
         try:
             from geox_mcp.server import _geox_annotations
+
             annotations = _geox_annotations(TOOL_NAME)
         except Exception:
             annotations = {

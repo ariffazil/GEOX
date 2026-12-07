@@ -1,4 +1,5 @@
 """SQLite persistence for GEOX EarthGraph & Claims (~/.geox/earthgraph.db)."""
+
 from __future__ import annotations
 
 import json

@@ -1,1 +1,1 @@
-../../../src/geox_core/skills/subsurface/stratigraphy_sequence.py
+../../../geox_core/skills/subsurface/stratigraphy_sequence.py

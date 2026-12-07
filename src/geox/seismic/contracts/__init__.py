@@ -8,6 +8,7 @@ Per the APEX-ZEN doctrine:
 These schemas define the public capability surface. Adapters (numpy_scipy_v1,
 pylops_v2, opendtect_external, cuda_v1) implement them.
 """
+
 from geox.seismic.contracts.manifests import (
     DERIVED_MANIFEST_SCHEMA,
     MANIFEST_SCHEMA,

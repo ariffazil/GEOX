@@ -456,7 +456,9 @@ def evaluate(payload: dict) -> dict:
     if resolve_reasons:
         return _shell(resolve_reasons, payload.get("fixture_id"), _auth(payload.get("authorization_class")), input_hash, [])
     if not _finite(resolved):
-        return _shell(["non_finite_number"], resolved.get("fixture_id"), _auth(resolved.get("authorization_class")), input_hash, [])
+        return _shell(
+            ["non_finite_number"], resolved.get("fixture_id"), _auth(resolved.get("authorization_class")), input_hash, []
+        )
     rejected: list[str] = []
     _scan(resolved, rejected)
     rejected = sorted(set(rejected))
@@ -541,9 +543,7 @@ def run_benchmark(out_path: Path | None = None, write: bool = False) -> dict:
     crustal = shale.get("crustal_extension_area_m2")
     gap = shale.get("gap_area_m2")
     shale_flagged = shale.get("shale_transfer_flagged") is True
-    shale_not_full = (
-        isinstance(crustal, (int, float)) and isinstance(gap, (int, float)) and crustal != gap and crustal < gap
-    )
+    shale_not_full = isinstance(crustal, (int, float)) and isinstance(gap, (int, float)) and crustal != gap and crustal < gap
     moho = results.get("moho_anchors_open") or {}
     gap_case = results.get("moho_gap_anchor_blocked") or {}
     cornwell = results.get("cornwell_slab_remnant") or {}

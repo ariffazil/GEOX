@@ -1,1 +1,1 @@
-../../src/geox_core/wealth/harness_engine.py
+../../geox_core/wealth/harness_engine.py

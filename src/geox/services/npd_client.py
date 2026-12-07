@@ -1,1 +1,1 @@
-../../src/geox_core/services/npd_client.py
+../../geox_core/services/npd_client.py

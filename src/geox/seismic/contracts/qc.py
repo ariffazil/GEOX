@@ -4,6 +4,7 @@ Per the GEOX Seismic Interpretation Forge Package:
 - Every transformation emits a derived artifact + lineage + QC receipt.
 - QC receipts declare failure modes explicitly (per Canon #0).
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -32,9 +33,7 @@ class ValidationCheck(BaseModel):
 
     name: str = Field(..., description="Check identifier, e.g., 'edge_mask_complete'")
     passed: bool
-    metric_name: str | None = Field(
-        default=None, description="Numeric metric, e.g., 'rms_amplitude_ratio'"
-    )
+    metric_name: str | None = Field(default=None, description="Numeric metric, e.g., 'rms_amplitude_ratio'")
     metric_value: float | None = None
     threshold: float | None = None
     unit: str | None = None
@@ -76,9 +75,7 @@ class QCReceipt(BaseModel):
 
     @field_validator("failures")
     @classmethod
-    def _failure_codes_unique(
-        cls, v: list[FailureMode]
-    ) -> list[FailureMode]:
+    def _failure_codes_unique(cls, v: list[FailureMode]) -> list[FailureMode]:
         codes = [f.code for f in v]
         if len(codes) != len(set(codes)):
             raise ValueError("Duplicate failure codes")

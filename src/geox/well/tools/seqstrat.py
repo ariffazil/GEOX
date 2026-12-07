@@ -1,1 +1,1 @@
-../../../src/geox_core/well/tools/seqstrat.py
+../../../geox_core/well/tools/seqstrat.py

@@ -1,1 +1,1 @@
-../../../src/geox_core/skills/earth_science/seismic_wrappers.py
+../../../geox_core/skills/earth_science/seismic_wrappers.py

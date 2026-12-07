@@ -1,1 +1,1 @@
-../../../src/geox_core/well/stratigraphy/pipeline.py
+../../../geox_core/well/stratigraphy/pipeline.py

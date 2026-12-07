@@ -12,6 +12,7 @@ Per the GEOX Seismic Interpretation Forge Package + the topo_x_strat EUREKA:
 Reference: Copilot forge prompt BUILD step 5 of the section-image interpretation slice.
 DITEMPA BUKAN DIBEI — Forged, not given.
 """
+
 from __future__ import annotations
 
 import json
@@ -26,14 +27,12 @@ logger = logging.getLogger("geox.seismic_alternative_interpret")
 
 TOOL_NAME = "geox_seismic_alternative_interpret"
 
-DEFAULT_DISCRIMINATOR_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "resources", "discriminators_north_sabah.json"
-)
+DEFAULT_DISCRIMINATOR_PATH = os.path.join(os.path.dirname(__file__), "..", "resources", "discriminators_north_sabah.json")
 
 
 def _load_discriminator(path: str | None = None) -> dict:
     p = path or DEFAULT_DISCRIMINATOR_PATH
-    with open(p, "r", encoding="utf-8") as f:
+    with open(p, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -68,7 +67,9 @@ async def geox_seismic_alternative_interpret(
         return _envelope(
             status="HOLD",
             error="at least one horizon_artifact_id required",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     disc = _load_discriminator(discriminator_path)
@@ -78,7 +79,9 @@ async def geox_seismic_alternative_interpret(
         return _envelope(
             status="HOLD",
             error=f"discriminator resource has only {len(hypotheses_meta)} hypotheses; need ≥3",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         )
 
     # Validate horizons if payloads provided
@@ -92,7 +95,9 @@ async def geox_seismic_alternative_interpret(
                 return _envelope(
                     status="HOLD",
                     error=f"invalid Polyline payload: {type(e).__name__}: {e}",
-                    session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+                    session_id=session_id,
+                    actor_id=actor_id,
+                    trace_id=trace_id,
                 )
 
     # Generate hypotheses — ALL start at HOLD
@@ -125,7 +130,9 @@ async def geox_seismic_alternative_interpret(
     return {
         **_envelope(
             status="OK",
-            session_id=session_id, actor_id=actor_id, trace_id=trace_id,
+            session_id=session_id,
+            actor_id=actor_id,
+            trace_id=trace_id,
         ),
         "hypotheses": hypotheses,
         "n_horizons": len(horizon_artifact_ids),

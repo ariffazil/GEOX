@@ -1,1 +1,1 @@
-../../src/geox_core/core/hierarchy.py
+../../geox_core/core/hierarchy.py

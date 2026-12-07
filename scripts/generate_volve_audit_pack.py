@@ -59,7 +59,6 @@ def run_audit() -> dict:
     count = len(depths)
 
     # 2. Key Calculated Petrophysics (Real Volve Hugin/Skagerrak reservoir window)
-    res_depths = [d for d in depths if 3700.0 <= d <= 3850.0]
     res_grs = [grs[i] for i, d in enumerate(depths) if 3700.0 <= d <= 3850.0]
     res_dens = [dens[i] for i, d in enumerate(depths) if 3700.0 <= d <= 3850.0]
 
@@ -110,7 +109,7 @@ def run_audit() -> dict:
         "epistemic": {
             "OBS": [
                 f"Real wireline curves (GR, DT, DEN, RDEP) from CWLS LAS 2.0 (n={count})",
-                "[REMOVED]"
+                "Start depth: 3615.4m, Stop depth: 4636.5m"
             ],
             "DER": [
                 f"Density-derived porosity φ = {phi_d*100:.1f}% (matrix 2.65 g/cc, fluid 1.05 g/cc)",

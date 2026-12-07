@@ -98,14 +98,68 @@ def below(u, v):
 S = smooth(
     pts(
         [
-            0, 60, 100, 140, 170, 191, 200, 218, 240, 260, 285, 320, 345, 352,
-            360, 372, 390, 400, 412, 424, 436, 452, 470, 490, 510, 530, 548,
-            562, 580, 600,
+            0,
+            60,
+            100,
+            140,
+            170,
+            191,
+            200,
+            218,
+            240,
+            260,
+            285,
+            320,
+            345,
+            352,
+            360,
+            372,
+            390,
+            400,
+            412,
+            424,
+            436,
+            452,
+            470,
+            490,
+            510,
+            530,
+            548,
+            562,
+            580,
+            600,
         ],
         [
-            -1.5, -1.9, -1.5, -2.3, -2.7, -2.924,  # KL2 measured trough -2,924 m @ chainage 191.3 km of 523.7 km geodesic (≈ 219 of 600 schematic)
-            -2.8, -2.9, -2.6, -2.1, -1.6, -1.1, -0.5, -0.15, 0.05, 0.25, 0.7,
-            1.1, 4.095, 1.3, 0.8, 0.45, 0.3, 0.5, 0.35, 0.15, 0.0, -0.5, -1.0, -1.6,
+            -1.5,
+            -1.9,
+            -1.5,
+            -2.3,
+            -2.7,
+            -2.924,  # KL2 measured trough -2,924 m @ chainage 191.3 km of 523.7 km geodesic (≈ 219 of 600 schematic)
+            -2.8,
+            -2.9,
+            -2.6,
+            -2.1,
+            -1.6,
+            -1.1,
+            -0.5,
+            -0.15,
+            0.05,
+            0.25,
+            0.7,
+            1.1,
+            4.095,
+            1.3,
+            0.8,
+            0.45,
+            0.3,
+            0.5,
+            0.35,
+            0.15,
+            0.0,
+            -0.5,
+            -1.0,
+            -1.6,
         ],
     ),
     6,
@@ -157,7 +211,9 @@ band(DG, below(BMU - 0.9, S), SYN, m=x <= 230, z=3)
 band(BMU, S, POST, m=x <= 250, z=3)
 band(DRU, S, ST4, m=st4, z=4)
 band(np.maximum(BMU, -13), DRU, ST3, m=(x >= 170) & (x <= 358), z=3, hatch="--")  # Stage III Setap/Temburong equiv.
-band(np.maximum(BMU, -13), np.maximum(BMU, -13) + 0.9, WEDGE, m=(x >= 300) & (x <= 352), z=4, hatch="++")  # accreted pre-BMU slices
+band(
+    np.maximum(BMU, -13), np.maximum(BMU, -13) + 0.9, WEDGE, m=(x >= 300) & (x <= 352), z=4, hatch="++"
+)  # accreted pre-BMU slices
 band(np.maximum(BMU, -13), RJ, RAJ, m=(x >= 300) & (x <= 455), z=3, hatch="xx")
 band(OP, np.minimum(SBt, S), MEL, m=x >= 450, z=4, hatch="..")
 for c, w in [(467, 15), (520, 15)]:
@@ -226,8 +282,14 @@ for fx0 in (330, 344):
     )
 
 band(BMU - 1.3, BMU - 0.15, CARB, m=(x >= 84) & (x <= 98), z=6, hatch="o")  # Tepat-1 Olig. carbonate buildup
-for cx, cy, c in [(90, -5.45, HC_G), (90, -5.05, HC_O)]: ax.add_patch(Ellipse((cx, cy), 4.5, 0.4, facecolor=c, alpha=0.85, zorder=11, edgecolor="none"))
-wells = [("Tepat-1", 90, -5.6, 1.1), ("Well B", 255, -4.6, 1.1), ("Well A", 280, -5.2, 1.0), ("Well D", 288, -8.8, 2.3)]  # dossier v2 convention; staggered labels (QA D2)
+for cx, cy, c in [(90, -5.45, HC_G), (90, -5.05, HC_O)]:
+    ax.add_patch(Ellipse((cx, cy), 4.5, 0.4, facecolor=c, alpha=0.85, zorder=11, edgecolor="none"))
+wells = [
+    ("Tepat-1", 90, -5.6, 1.1),
+    ("Well B", 255, -4.6, 1.1),
+    ("Well A", 280, -5.2, 1.0),
+    ("Well D", 288, -8.8, 2.3),
+]  # dossier v2 convention; staggered labels (QA D2)
 for name, wx, td, yoff in wells:
     ax.plot([wx, wx], [np.interp(wx, x, S), td], color=FG, lw=1.1, zorder=10)
     ax.plot(wx, np.interp(wx, x, S), marker="^", ms=5, color=FG, zorder=10)
@@ -254,7 +316,9 @@ def utag(wx, txt, col):
 utag(40, f"BMU {L_BMU}", "#fbbf24")
 ax.text(163, -2.5, "RU (approx DRU?)", fontsize=5.6, color="#fbbf24", style="italic")
 ax.text(166, np.nanmin(DRU) - 0.5, f"DRU {L_DRU} · composite surface", fontsize=6.2, color="#fbbf24", style="italic")
-ax.text(196, -1.55, f"SRU {L_SRU}", fontsize=5.8, color="#f87171", style="italic", ha="center")  # moved: was colliding w/ Well B (QA D1)
+ax.text(
+    196, -1.55, f"SRU {L_SRU}", fontsize=5.8, color="#f87171", style="italic", ha="center"
+)  # moved: was colliding w/ Well B (QA D1)
 ax.text(
     424,
     -6.6,
@@ -299,7 +363,8 @@ fig.text(
 leg_items = [
     ("post-rift / Stage IV", POST, None),
     ("syn-rift", SYN, None),
-    ("Stage III (Setap/Temburong)", ST3, "--"), ("accreted pre-BMU slices", WEDGE, "++"),
+    ("Stage III (Setap/Temburong)", ST3, "--"),
+    ("accreted pre-BMU slices", WEDGE, "++"),
     ("Rajang/Crocker", RAJ, "xx"),
     ("ophiolite", OPH, "//"),
     ("mélange", MEL, ".."),

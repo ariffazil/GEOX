@@ -5,6 +5,7 @@ Per the GEOX Seismic Interpretation Forge Package:
 - Each edit creates a new version with parent pointer, author, operation, undo record.
 - Anti-pattern: GUI-produced evidence; ML probability treated as confidence.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -51,9 +52,7 @@ class VoxelMask(BaseModel):
         default="float32",
         description="'bool' = hard mask; 'float32' = probability/probability-like field",
     )
-    threshold_applied: float | None = Field(
-        default=None, description="If dtype=bool, the threshold that produced the mask"
-    )
+    threshold_applied: float | None = Field(default=None, description="If dtype=bool, the threshold that produced the mask")
     parent_mask_ref: str | None = None
     created_by: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -88,9 +87,7 @@ class Polyline(BaseModel):
 
     @field_validator("confidence")
     @classmethod
-    def _confidence_matches_points(
-        cls, v: list[float] | None, info
-    ) -> list[float] | None:
+    def _confidence_matches_points(cls, v: list[float] | None, info) -> list[float] | None:
         if v is None:
             return None
         # Length check happens via cross-field; here just check range

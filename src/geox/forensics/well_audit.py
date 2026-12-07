@@ -1,4 +1,5 @@
 """Deterministic 8-defect Well Forensic Engine (Phase D — src/geox/forensics/well_audit.py)."""
+
 from __future__ import annotations
 
 import json
@@ -166,33 +167,52 @@ def run_well_forensic_audit(pack_dir: str | Path, *, mode: str = "forensic_audit
         med = float(np.median(valid))
         if "VPVS" in cname and (med > 4.5 or med < 1.0):
             faults["UNIT_FACTOR_32808"] = {
-                "epistemic": "OBS", "curve": cname, "median": round(med, 3),
-                "div_328084": round(med / 3.28084, 3), "file": fname,
+                "epistemic": "OBS",
+                "curve": cname,
+                "median": round(med, 3),
+                "div_328084": round(med / 3.28084, 3),
+                "file": fname,
             }
             quarantine_rows.append({"file": fname, "curve": cname, "status": "QUARANTINE", "fault": "UNIT_FACTOR_32808"})
         if ("NPHI" in cname or "PHIE" in cname) and unit in ("V/V", "FRAC", "DEC") and med > 1.0:
-            faults["POROSITY_X100_MISMATCH"] = {"epistemic": "OBS", "curve": cname, "header_unit": unit, "median": round(med, 2), "file": fname}
+            faults["POROSITY_X100_MISMATCH"] = {
+                "epistemic": "OBS",
+                "curve": cname,
+                "header_unit": unit,
+                "median": round(med, 2),
+                "file": fname,
+            }
             quarantine_rows.append({"file": fname, "curve": cname, "status": "QUARANTINE", "fault": "POROSITY_X100_MISMATCH"})
         if "DTCO" in cname and unit in ("US/M", "USEC/M") and 40.0 <= med <= 190.0:
             implied_vp_if_usm = round(1e6 / med, 1)
             implied_vp_if_usft = round(304800.0 / med, 1)
             faults["SONIC_UNIT_HEADER_LIE"] = {
-                "epistemic": "DER", "curve": cname, "header_unit": unit, "median": round(med, 2),
-                "implied_vp_if_usm_ms": implied_vp_if_usm, "implied_vp_if_usft_ms": implied_vp_if_usft, "file": fname,
+                "epistemic": "DER",
+                "curve": cname,
+                "header_unit": unit,
+                "median": round(med, 2),
+                "implied_vp_if_usm_ms": implied_vp_if_usm,
+                "implied_vp_if_usft_ms": implied_vp_if_usft,
+                "file": fname,
             }
             quarantine_rows.append({"file": fname, "curve": cname, "status": "QUARANTINE", "fault": "SONIC_UNIT_HEADER_LIE"})
 
     if stub_files or blindspots:
         faults["SENTINEL_STUB_BLINDSPOT"] = {
-            "epistemic": "OBS", "stub_files": stub_files, "stub_sentinels": stub_sentinels, "blindspots": blindspots,
+            "epistemic": "OBS",
+            "stub_files": stub_files,
+            "stub_sentinels": stub_sentinels,
+            "blindspots": blindspots,
         }
 
     # 6. IDENTITY_TDR_FORMAT_DRIFT
     bad_tdr = [d for d in tdr_docs if int(d.get("CHECKSHOT_FLAG", 1)) == 0]
     if len(uwis) > 1 or disguised_csv or bad_tdr:
         faults["IDENTITY_TDR_FORMAT_DRIFT"] = {
-            "epistemic": "OBS", "uwi_conflicts": sorted(uwis),
-            "disguised_las_csv": disguised_csv, "checkshot_flag_zero": len(bad_tdr),
+            "epistemic": "OBS",
+            "uwi_conflicts": sorted(uwis),
+            "disguised_las_csv": disguised_csv,
+            "checkshot_flag_zero": len(bad_tdr),
         }
         for f in disguised_csv:
             quarantine_rows.append({"file": f, "curve": "*", "status": "WARN", "fault": "IDENTITY_TDR_FORMAT_DRIFT"})
@@ -219,18 +239,35 @@ def run_well_forensic_audit(pack_dir: str | Path, *, mode: str = "forensic_audit
                 "nphi_nmr_sep_vv": round(float(np.median(oh_sep[trap])), 3),
                 "median_rt_ohmm": round(float(np.median(rt[trap])), 2),
                 "hypotheses": [
-                    {"id": "H1", "epistemic": "INT", "claim": "Hydrated smectite/volcaniclastic buildup (water-wet)", "falsifier": "Core XRD >85% calcite & <5% clay."},
-                    {"id": "H2", "epistemic": "INT", "claim": "Argillaceous carbonate / marl hard streak", "falsifier": "PEF <2.8 b/e and low Ca on elemental log."},
-                    {"id": "H3", "epistemic": "SPEC", "claim": "Tight gas-charged sand/silt", "falsifier": "MDT/RT confirms Sw=1.00 water-wet."},
+                    {
+                        "id": "H1",
+                        "epistemic": "INT",
+                        "claim": "Hydrated smectite/volcaniclastic buildup (water-wet)",
+                        "falsifier": "Core XRD >85% calcite & <5% clay.",
+                    },
+                    {
+                        "id": "H2",
+                        "epistemic": "INT",
+                        "claim": "Argillaceous carbonate / marl hard streak",
+                        "falsifier": "PEF <2.8 b/e and low Ca on elemental log.",
+                    },
+                    {
+                        "id": "H3",
+                        "epistemic": "SPEC",
+                        "claim": "Tight gas-charged sand/silt",
+                        "falsifier": "MDT/RT confirms Sw=1.00 water-wet.",
+                    },
                 ],
             }
-            quarantine_rows.append({"file": all_curves["RHOB"][2], "curve": "RHOB/NPHI/NMR", "status": "QUARANTINE", "fault": "ROCK_PHYSICS_TRAP"})
+            quarantine_rows.append(
+                {"file": all_curves["RHOB"][2], "curve": "RHOB/NPHI/NMR", "status": "QUARANTINE", "fault": "ROCK_PHYSICS_TRAP"}
+            )
 
     # 8. STRAT_AGE_INVERSION
     inversions: list[dict[str, Any]] = []
     for doc in tops_docs:
         tops = sorted(doc.get("tops", []), key=lambda t: float(t["depth_m"]))
-        for a, b in zip(tops, tops[1:]):
+        for a, b in zip(tops, tops[1:], strict=False):
             if float(a["age_ma"]) > float(b["age_ma"]):
                 inversions.append({"shallower": a, "deeper": b})
     if inversions:
@@ -282,9 +319,7 @@ def run_well_forensic_audit(pack_dir: str | Path, *, mode: str = "forensic_audit
         epistemic="OBS",
         summary=f"{well_name} forensic audit: {len(fault_codes)} fault(s) [{', '.join(fault_codes) or 'NONE'}]; {quarantine_count} QUARANTINE.",
         defaults_applied=["lag_threshold_m=0.5", "min_pearson_r=0.85", "oh_sep_threshold_vv=0.14"],
-        falsifiers=[
-            "Calibrated multi-run tie + core XRD + SWC nannofossil ranges + checkshot_flag=1 clear QUARANTINE."
-        ],
+        falsifiers=["Calibrated multi-run tie + core XRD + SWC nannofossil ranges + checkshot_flag=1 clear QUARANTINE."],
         data={
             "well": well_name,
             "fault_codes": fault_codes,

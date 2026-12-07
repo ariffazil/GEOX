@@ -1,1 +1,1 @@
-../../src/geox_core/core/epistemic_integrity.py
+../../geox_core/core/epistemic_integrity.py

@@ -15,8 +15,7 @@ def gate_a_conform(framework: dict[str, Any]) -> dict[str, Any]:
         "A-CONFORM",
         framework,
         invariant=(
-            "flat spot / conformance to structure is a DEPTH-domain claim; TWT-only "
-            "flatness without depth-converted test → KILL"
+            "flat spot / conformance to structure is a DEPTH-domain claim; TWT-only flatness without depth-converted test → KILL"
         ),
         evidence_refs=["TODO: cite depth conversion / flat-spot reference"],
     )

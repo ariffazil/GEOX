@@ -1,4 +1,5 @@
 """GEOX local-first CLI entrypoint (`geox --airgap --stdio`)."""
+
 from __future__ import annotations
 
 import argparse

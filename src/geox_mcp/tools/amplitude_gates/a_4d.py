@@ -14,9 +14,6 @@ def gate_a_4d(framework: dict[str, Any]) -> dict[str, Any]:
     return stub_gate(
         "A-4D",
         framework,
-        invariant=(
-            "Δamplitude(time-lapse) > NRMS repeatability floor for the survey / vintage; "
-            "otherwise KILL"
-        ),
+        invariant=("Δamplitude(time-lapse) > NRMS repeatability floor for the survey / vintage; otherwise KILL"),
         evidence_refs=["TODO: cite NRMS / 4D repeatability reference"],
     )
