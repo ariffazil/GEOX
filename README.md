@@ -11,6 +11,7 @@ observed_tools_live: 29 public · 40 internal · 91 runtime + 2 backward-compat
   (live import log 2026-11-25: "29 public + 40 internal = 91 runtime"; SACRED_SURFACE
   has 91 entries). Public count is the discovery surface; 91 is the runtime total.
   Do not conflate the two scopes.
+mcp_tools_live: dynamic_from_tools_list
 truth_rule: live :8081/health + tools/list beat any static count in prose
 -->
 

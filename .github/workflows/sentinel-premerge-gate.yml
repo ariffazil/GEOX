@@ -216,7 +216,7 @@ jobs:
           gdal-config --version
 
       - name: Install
-        run: pip install -e ".[dev]" --quiet
+        run: pip install -e ".[dev,web]" --quiet
 
       - name: Test
         # W0 ship gate — readiness suite + alignment (matches geox-ci / domain-ci)

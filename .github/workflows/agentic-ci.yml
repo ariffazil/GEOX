@@ -82,7 +82,7 @@ jobs:
           gdal-config --version
 
       - name: Install
-        run: pip install -e ".[dev]" --quiet
+        run: pip install -e ".[dev,web]" --quiet
 
       - name: Lint (Ruff)
         id: lint
