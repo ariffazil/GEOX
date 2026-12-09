@@ -13,7 +13,12 @@
     "nominal_scale": 500000,
     "licence": "Open Government Data (Malaysia) / Educational & Scientific Research",
     "coverage_note": "National terrestrial coverage across 14 states (approx. 330,803 km²); per-state polygons served by JMG MyGEMS ArcGIS MapServer",
-    "bbox": [99.5, 0.8, 119.5, 7.5],
+    "bbox": [
+      99.5,
+      0.8,
+      119.5,
+      7.5
+    ],
     "coordinate_system": "EPSG:4326 (WGS84) / Web Mercator EPSG:3857",
     "contact": {
       "name": "Muhammad Arif bin Fazil (Exploration Geoscientist)",
@@ -39,7 +44,8 @@
         "descrip": "DESCRIPTION",
         "state": "NEGERI",
         "source_id": "JMG_MYGEMS_2024"
-      }
+      },
+      "attribute_mapping_status": "DECLARED_MAPPING_DOES_NOT_MATCH_LIVE_SERVICE, see live_service_audit"
     },
     {
       "layer_id": "jmg_major_faults",
@@ -57,28 +63,109 @@
   "stratigraphic_domains": [
     {
       "domain": "Western Belt (Sibumasu Terrane)",
-      "key_units": ["Machinchang Formation", "Singa Formation", "Chuping Limestone", "Main Range Granite"],
+      "key_units": [
+        "Machinchang Formation",
+        "Singa Formation",
+        "Chuping Limestone",
+        "Main Range Granite"
+      ],
       "age_range": "Cambrian to Triassic"
     },
     {
       "domain": "Central Belt & Bentong-Raub Suture",
-      "key_units": ["Bentong-Raub Suture Ophiolites", "Semantan Formation", "Raub Group"],
+      "key_units": [
+        "Bentong-Raub Suture Ophiolites",
+        "Semantan Formation",
+        "Raub Group"
+      ],
       "age_range": "Devonian to Jurassic"
     },
     {
       "domain": "Eastern Belt (East Malaya Block)",
-      "key_units": ["Kuantan Basalt", "Kenyir Granite", "Tembeling Group"],
+      "key_units": [
+        "Kuantan Basalt",
+        "Kenyir Granite",
+        "Tembeling Group"
+      ],
       "age_range": "Carboniferous to Cretaceous"
     },
     {
       "domain": "Northwest Borneo & Sabah",
-      "key_units": ["Crocker Formation", "Trusmadi Formation", "Dent Group", "Kinabalu Pluton"],
+      "key_units": [
+        "Crocker Formation",
+        "Trusmadi Formation",
+        "Dent Group",
+        "Kinabalu Pluton"
+      ],
       "age_range": "Eocene to Pliocene"
     },
     {
       "domain": "Sarawak & Rajang Group",
-      "key_units": ["Belaga Formation", "Lupar Melange", "Balingian Coal Beds", "Luconia Carbonates"],
+      "key_units": [
+        "Belaga Formation",
+        "Lupar Melange",
+        "Balingian Coal Beds",
+        "Luconia Carbonates"
+      ],
       "age_range": "Cretaceous to Miocene"
     }
-  ]
+  ],
+  "live_service_audit": {
+    "audited_at": "2026-12-09",
+    "audited_by": "333-AGI, arifOS Federation GEOX lane, live REST probes of the MyGEMS service",
+    "evidence": "/root/forge_work/receipts/AUDIT-malaysia-earth-explorer-blueprint-20261209.md",
+    "attribute_mapping_status": "DECLARED_MAPPING_DOES_NOT_MATCH_LIVE_SERVICE",
+    "note": "The attribute_mapping in layers[0] names source fields LITHOLOGY, FORMATION, ROCK_AGE, ROCK_TYPE, DESCRIPTION and NEGERI. None of those field names exist on the Litology_by_Negeri layers. The declared mapping is kept for provenance and is superseded by the observed fields below.",
+    "layers_queried_for_features": [
+      0,
+      26
+    ],
+    "observed_fields": {
+      "GLN": "unit or lexicon name, for example Labang formation and Crocker formation; null on undivided Quaternary polygons",
+      "GFD": "lithology description in free text",
+      "HOR": "facies note in free text",
+      "NAM": "state name",
+      "AGE": "age text as reported by JMG; read on Peninsular layer 0, for example Quaternary",
+      "AGECODE": "integer code paired with AGE on Peninsular layers, for example 1000 for Quaternary",
+      "GAM": "integer unit code, not a numerical age",
+      "GAX": "integer unit code, not a numerical age",
+      "GLR": "integer unit code, meaning not decoded",
+      "GLS": "integer unit code, meaning not decoded",
+      "FCD": "feature code string, for example GF5000",
+      "FNM": "feature name string, for example Geological Lithostratigraphic Unit",
+      "UGI": "short code string, meaning not decoded",
+      "GLL": "short code string, meaning not decoded"
+    },
+    "age_semantics": "GAM and GAX are legend codes and must not be rendered as Ma. Crocker formation returns GAM 225 and GAX 226 while its published age is Eocene to Early Miocene. Render AGE text where present and label the Bornean codes until the JMG legend is decoded.",
+    "proposed_mapping": {
+      "status": "PROPOSED, not yet validated against the Macrostrat maps pipeline schema",
+      "unit_name": "GLN",
+      "age": "AGE where present, otherwise the codes labelled as codes",
+      "lith": "GFD",
+      "descrip": "GFD and HOR",
+      "state": "NAM"
+    },
+    "service_layer_census": {
+      "layer_count": 30,
+      "lithology_layer_count": 15,
+      "rock_age_layer_count": 15,
+      "lithology_layers": {
+        "0": "Perlis",
+        "2": "Kedah",
+        "4": "Pulau_Pinang",
+        "6": "Perak",
+        "8": "Kelantan",
+        "10": "Terengganu",
+        "12": "Pahang",
+        "14": "Selangor",
+        "16": "Putrajaya",
+        "18": "Kuala Lumpur",
+        "20": "Negeri Sembilan",
+        "22": "Melaka",
+        "24": "Johor",
+        "26": "Sabah",
+        "28": "Sarawak"
+      }
+    }
+  }
 }
