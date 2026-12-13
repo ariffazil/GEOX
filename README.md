@@ -31,11 +31,23 @@ truth_rule: live :8081/health + tools/list beat any static count in prose
 |---|---|---|---|---|
 | A specialist that keeps uncertainty labelled — competing hypotheses with falsifiers, never "the" answer | MCP evidence tools only: no publish, no field control, no silent escalation | Clone → `uv sync` → local organ on port 18081; every surface generated from one registry | A bounded subsurface organ: physics in, evidence out, provenance-scanned data packs, [gaps published](#evidence--gaps) | Deep time, paleobiology (PBDB), basin packs — every claim labelled `OBS`/`DER`/`INT`/`SPEC`/`UNKNOWN` |
 
-[![License](https://img.shields.io/badge/license-BSL--1.1-blue?style=flat-square)](./LICENSE)
-[![MCP](https://img.shields.io/badge/MCP-streamable__HTTP-0b7285?style=flat-square)](#connect-an-mcp-client)
-[![GEOX-29 Canonical Tools](https://img.shields.io/badge/GEOX-29_Canonical_Tools-0b7285?style=flat-square)](#current-verified-state)
-[![Surface drift gate](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/surface-drift-gate.yml?label=surface-drift-gate&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/surface-drift-gate.yml)
-[![Security](https://img.shields.io/badge/security-reporting-green?style=flat-square)](./SECURITY.md)
+**Declared** [![License: BSL-1.1](https://img.shields.io/badge/license-BSL--1.1-blue?style=flat-square)](./LICENSE) [![GEOX-29 Canonical Tools](https://img.shields.io/badge/GEOX-29_Canonical_Tools-0b7285?style=flat-square)](#current-verified-state) [![Authority: COMPUTE_ONLY](https://img.shields.io/badge/authority-555__COMPUTE__ONLY-6b7280?style=flat-square)](#what-geox-does)
+
+**Checked by machines** [![surface drift](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/surface-drift-gate.yml?branch=main&label=surface%20drift&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/surface-drift-gate.yml) [![CI](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/geox-ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/geox-ci.yml) [![agentic CI](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/agentic-ci.yml?branch=main&label=agentic%20CI&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/agentic-ci.yml) [![domain CI](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/domain-ci.yml?branch=main&label=domain%20CI&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/domain-ci.yml) [![governance gate](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/governance-gate.yml?branch=main&label=governance%20gate&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/governance-gate.yml) [![boundary ratchet](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/09-boundary-ratchet.yml?branch=main&label=boundary%20ratchet&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/09-boundary-ratchet.yml) [![uv lock](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/ci-uv-lock-invariant.yml?branch=main&label=uv%20lock&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/ci-uv-lock-invariant.yml) [![scorecards](https://img.shields.io/github/actions/workflow/status/ariffazil/GEOX/scorecards.yml?branch=main&label=scorecards&style=flat-square)](https://github.com/ariffazil/GEOX/actions/workflows/scorecards.yml) [![Public health](https://img.shields.io/website?url=https%3A%2F%2Fgeox.arif-fazil.com%2Fhealth&label=public%20health&style=flat-square)](https://geox.arif-fazil.com/health)
+
+**Repository activity** [![Issues](https://img.shields.io/github/issues/ariffazil/GEOX?style=flat-square)](https://github.com/ariffazil/GEOX/issues) [![Pull requests](https://img.shields.io/github/issues-pr/ariffazil/GEOX?style=flat-square)](https://github.com/ariffazil/GEOX/pulls) [![Last commit](https://img.shields.io/github/last-commit/ariffazil/GEOX/main?style=flat-square)](https://github.com/ariffazil/GEOX/commits/main) [![Commits per month](https://img.shields.io/github/commit-activity/m/ariffazil/GEOX?style=flat-square)](https://github.com/ariffazil/GEOX/commits/main)
+
+<sub>Declared badges state a licence, a design limit, or a count that CI checks against the registry; they are not live measurements. The rest are read live from GitHub or the public health endpoint. The licence badge is static because GitHub does not recognise BSL-1.1. Red and grey stay visible on purpose.</sub>
+
+## In 30 seconds
+
+| | |
+|---|---|
+| **The problem** | Subsurface data is uncertain, and a confident single answer hides that. |
+| **What GEOX does** | Turns seismic, well, basin and rock-image data into labelled evidence with competing hypotheses and stated ways to be wrong. |
+| **Who decides** | arifOS judges and the human decides. GEOX computes; it never approves a drilling or capital decision. |
+| **Try it** | Point an MCP client at `https://geox.arif-fazil.com/mcp` (evidence tools only, no mutation). |
+| **What is not proven yet** | Maturity is prototype: no external users and one public benchmark dataset. See [What is not yet proven](#what-is-not-yet-proven). |
 
 <!-- Badge note: the GEOX-NN Canonical Tools badge is GENERATED from registry.py and CI-gated by surface-drift-gate.yml — do not hand-edit its count. -->
 
@@ -47,6 +59,12 @@ truth_rule: live :8081/health + tools/list beat any static count in prose
 > Authority ceiling `555_COMPUTE_ONLY` · domain law: natural law (geology, geophysics, physics, stratigraphy) · [BSL-1.1](#license--security) (evaluation use free; production needs a license).
 
 ---
+
+## Where GEOX sits in the loop
+
+The federation loop is: human purpose, [arifOS](https://github.com/ariffazil/arifOS#how-the-federation-works) judges, [A-FORGE](https://github.com/ariffazil/A-FORGE#the-loop-with-arifos) executes, then [FRAME](https://github.com/ariffazil/FRAME#where-frame-sits-in-the-loop) and [CHRON](https://github.com/ariffazil/CHRON#where-chron-sits-in-the-loop) check what happened. GEOX supplies the earth evidence that goes into the proposal before arifOS judges it. It does not execute and it does not close the loop itself.
+
+Observed on the host, 2026-12-13 (`/health`): status `degraded`, cause `DEPENDENCY`. The registry check passes; the degradation comes from the kernel it depends on, which reported `degraded` with verdict `HOLD` at the same time. GEOX is not the failing part.
 
 ## What works today
 
