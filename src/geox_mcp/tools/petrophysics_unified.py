@@ -265,7 +265,10 @@ async def geox_petrophysics(
             # Archie Sw with clipping detection
             rw_eff = rw_ohm_m if rw_ohm_m is not None else rw
             raw_sw_sq = (archie_a * rw_eff) / (phi_e**archie_m * rt + 1e-6)
-            raw_sw = np.sqrt(np.maximum(raw_sw_sq, 0))
+            if not (archie_n and archie_n > 0):
+                return {"status": "INVALID", "errors": [f"archie_n must be > 0, got {archie_n!r}"]}
+            # FI-002 2026-12-13: was np.sqrt (fixed n=2) — archie_n was silently ignored while provenance said OBS.
+            raw_sw = np.power(np.maximum(raw_sw_sq, 0), 1.0 / float(archie_n))
             sw_clipped_flag = bool(np.any(raw_sw > 1.0))
             sw = np.clip(raw_sw, 0, 1.0)
             shc = 1.0 - sw
