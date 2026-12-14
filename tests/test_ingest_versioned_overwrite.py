@@ -4,6 +4,7 @@ Before: overwrite=True did target_path.write_bytes(payload) — old bytes gone, 
 After: the previous file is kept as a versioned sibling, the new file lands atomically, and a
 failed write leaves the current file untouched. Synthetic files only.
 """
+
 import threading
 
 import pytest
