@@ -40,6 +40,7 @@ def _versioned_atomic_write(target_path: Path, payload: bytes) -> Path | None:
     directory) before the swap, so overwrite=True no longer destroys evidence.
     Returns the path of the preserved previous version, or None for a new file.
     """
+    import fcntl
     import secrets
 
     target_path = Path(target_path)
@@ -50,14 +51,19 @@ def _versioned_atomic_write(target_path: Path, payload: bytes) -> Path | None:
             fh.write(payload)
             fh.flush()
             os.fsync(fh.fileno())
-        if target_path.exists():
-            old_sha = hashlib.sha256(target_path.read_bytes()).hexdigest()[:8]
-            stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-            previous = target_path.with_name(
-                f"{target_path.stem}.v{stamp}-{old_sha}-{secrets.token_hex(3)}{target_path.suffix}"
-            )
-            os.link(target_path, previous)
-        os.replace(tmp, target_path)
+        # link-old + replace must be one step per target, or a concurrent writer can
+        # replace a version that nobody linked yet (measured: lost version under 8 threads).
+        lock_path = target_path.with_name(f".{target_path.name}.lock")
+        with open(lock_path, "a") as lock_fh:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+            if target_path.exists():
+                old_sha = hashlib.sha256(target_path.read_bytes()).hexdigest()[:8]
+                stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+                previous = target_path.with_name(
+                    f"{target_path.stem}.v{stamp}-{old_sha}-{secrets.token_hex(3)}{target_path.suffix}"
+                )
+                os.link(target_path, previous)
+            os.replace(tmp, target_path)
     except BaseException:
         if previous is not None and previous.exists() and target_path.exists():
             # swap did not happen: current file is intact, drop the redundant link
