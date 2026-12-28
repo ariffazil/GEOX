@@ -2,10 +2,14 @@ name: External Witness Attestation (Gödel Lock)
 
 # FORGED 2026-07-15. Evidence never seals its own conclusions.
 # GEOX refuses to SEAL on geoscience claims without external witness.
+# TIGHTENED 2026-12-28 (P0 follow-on C4): attestation = a COMMENT by a non-author whose login is
+# in the WITNESS_ACTORS repository variable. Label and PR-body paths (and the labeled trigger) were
+# removed — the PR author controls both. The decision logic lives in scripts/witness-decide.js and
+# is checked out from the PR's BASE branch, never from the PR under review.
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, labeled]
+    types: [opened, edited, synchronize]
     branches: [main]
 
 permissions:
@@ -25,39 +29,61 @@ jobs:
       - name: Note — Gödel Lock (arifOS kernel)
         id: kernel
         run: |
-          # arifOS kernel runs on VPS only; in CI we rely on label/comment attestation
-          echo "⚠ CI environment — external witness via label/comment only"
+          # arifOS kernel runs on VPS only; in CI the Gödel Lock is the W³ comment gate below
+          echo "⚠ CI environment — external witness = comment by a non-author listed in WITNESS_ACTORS"
           echo "kernel=ci_environment" >> "$GITHUB_OUTPUT"
 
+      - name: Checkout the decision module from the BASE branch (never from the PR under review)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: scripts/witness-decide.js
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Check for external witness attestation
+        id: witness
         uses: actions/github-script@v9
+        env:
+          WITNESS_ACTORS: ${{ vars.WITNESS_ACTORS }}
         with:
           script: |
             const pr = context.payload.pull_request;
             const repo = context.repo;
-
-            const hasLabel = pr.labels && pr.labels.some(l => l.name === 'external-witness-attested');
-            if (hasLabel) { core.info('✓ Witness label found'); return; }
-
-            const comments = await github.rest.issues.listComments({
-              owner: repo.owner, repo: repo.repo, issue_number: pr.number
-            });
-            const witnessComment = comments.data.find(c =>
-              c.body && /EXTERNAL_WITNESS:\s*(SEAL|HOLD|APPROVE)/i.test(c.body)
-            );
-            if (witnessComment) {
-              core.info(`✓ Witness comment from @${witnessComment.user.login}`);
+            let decide, parseWitnessActors;
+            try {
+              ({ decide, parseWitnessActors } = require(`${process.env.GITHUB_WORKSPACE}/scripts/witness-decide.js`));
+            } catch (e) {
+              core.setFailed(
+                `❌ Gödel Lock: decision module scripts/witness-decide.js is absent on the base ` +
+                `branch (${context.payload.pull_request.base.ref}) — fail-closed. It must land on ` +
+                `the base branch before any PR can be attested. (${e.code || e.message})`
+              );
               return;
             }
-
-            if (pr.body && /EXTERNAL_WITNESS:\s*(SEAL|HOLD|APPROVE)/i.test(pr.body)) {
-              core.info('✓ Witness token in PR body'); return;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: repo.owner, repo: repo.repo, issue_number: pr.number, per_page: 100
+            });
+            const d = decide({
+              pr, comments, witnessActors: parseWitnessActors(process.env.WITNESS_ACTORS)
+            });
+            core.setOutput('reason', d.reason);
+            core.setOutput('witness', d.witness ? d.witness.login : '');
+            core.setOutput('verdict', d.witness ? d.witness.verdict : '');
+            core.info(`attestation comments: ${d.attested.length} · authorized actors: ${d.authorized.length}`);
+            if (d.ok) {
+              core.info(`✓ Independent external witness @${d.witness.login} (${d.witness.verdict})`);
+              return;
             }
-
+            const why = {
+              'no-attestation': 'No attestation comment. A label or a token in the PR body is not evidence — the author controls both.',
+              'author-only': 'Every attestation comment was posted by the PR author. An author cannot witness their own PR.',
+              'witness-not-authorized': 'No attestation comment from an authorized actor. Authorized logins come from the WITNESS_ACTORS repository variable (unset ⇒ none).'
+            }[d.reason] || d.reason;
             core.setFailed(
-              '❌ Gödel Lock: No external witness attestation.\n' +
-              'Evidence cannot seal its own conclusions. Required: ' +
-              'label "external-witness-attested" or comment "EXTERNAL_WITNESS: SEAL|HOLD|APPROVE".'
+              '❌ Gödel Lock: No independent external witness.\n' +
+              `${why}\n` +
+              'Required: a COMMENT reading "EXTERNAL_WITNESS: <SEAL|HOLD|APPROVE>", posted by someone other than the PR author, whose login is listed in WITNESS_ACTORS.'
             );
 
       - name: Audit receipt
@@ -66,6 +92,7 @@ jobs:
           echo "## External Witness Attestation (Evidence Side)"
           echo "- PR: #${{ github.event.pull_request.number }} — ${{ github.event.pull_request.title }}"
           echo "- Author: @${{ github.event.pull_request.user.login }}"
+          echo "- Witness: @${{ steps.witness.outputs.witness }} (${{ steps.witness.outputs.verdict }}) — comment-only · non-author · authorized via WITNESS_ACTORS"
           echo "- Kernel: ${{ steps.kernel.outputs.kernel }}"
           echo "- Physics9 unchanged: yes (witness is orthogonal to physics)"
           echo "- Attested: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
