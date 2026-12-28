@@ -148,7 +148,8 @@ async def geox_prospect_evaluate(
         artifact["prospect_ref"] = prospect_ref
         artifact["note"] = (
             "Rose 2001 chance-factor decomposition. POS = source × migration × reservoir × trap × seal. "
-            "Missing factors remain null (UNKNOWN) and yield pos=null — never defaulted to 1.0."
+            "Missing factors remain null (UNKNOWN) and yield pos=null — never defaulted to 1.0. "
+            "Limitation: multiplicative model assumes independence; dependent geological factors can bias scalar product POS."
         )
         is_complete = bool(artifact.get("complete")) and "error" not in artifact
         return get_standard_envelope(
@@ -1008,18 +1009,28 @@ def pos_decompose(
     }
     missing = [k for k in order if factors_raw[k] is None]
 
-    # Validate bounds on supplied factors only — probabilities must be ∈ [0, 1]
+    # Validate bounds and finiteness on supplied factors — probabilities must be finite ∈ [0, 1]
+    import math as _math
+
+    def _json_safe_num(val: float | None) -> float | str | None:
+        if val is None:
+            return None
+        return val if _math.isfinite(val) else str(val)
+
     invalid = {
-        k: v for k, v in factors_raw.items() if v is not None and not (0.0 <= v <= 1.0)
+        k: _json_safe_num(v)
+        for k, v in factors_raw.items()
+        if v is not None and (not _math.isfinite(v) or not (0.0 <= v <= 1.0))
     }
     if invalid:
         return {
             "error": "INVALID_FACTOR_BOUNDS",
-            "message": "Each chance factor must be in [0, 1]",
+            "message": "Each chance factor must be a finite number in [0, 1]",
             "invalid": invalid,
-            "factors_supplied": factors_raw,
+            "factors_supplied": {k: _json_safe_num(v) for k, v in factors_raw.items()},
             "pos": None,
             "missing": missing,
+            "missing_factors": missing,
             "complete": False,
         }
 
@@ -1040,6 +1051,7 @@ def pos_decompose(
             "pos": None,
             "complete": False,
             "missing": missing,
+            "missing_factors": missing,
             "factors": {k: (round(v, 4) if v is not None else None) for k, v in factors_raw.items()},
             "charge": charge,
             "charge_definition": "source × migration",
@@ -1059,6 +1071,7 @@ def pos_decompose(
         "pos": round(pos, 4),
         "complete": True,
         "missing": [],
+        "missing_factors": [],
         "factors": {k: round(v, 4) for k, v in factors_raw.items() if v is not None},
         "charge": charge,
         "charge_definition": "source × migration",

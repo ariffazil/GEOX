@@ -30,6 +30,7 @@ def test_pos_decompose_empty_returns_all_null():
     res = pos_decompose()
     assert res["pos"] is None
     assert len(res["missing"]) == 5
+    assert res["missing_factors"] == res["missing"]
     assert all(v is None for v in res["factors"].values())
 
 
@@ -37,7 +38,26 @@ def test_pos_decompose_all_five_exact_math():
     res = pos_decompose(source=0.5, migration=0.8, reservoir=0.7, trap=0.6, seal=0.9)
     assert res["pos"] == 0.1512
     assert res["missing"] == []
+    assert res["missing_factors"] == []
     assert res["complete"] is True
+
+
+def test_pos_decompose_explicit_zero_preserved():
+    res = pos_decompose(source=0.5, migration=0.8, reservoir=0.0, trap=0.6, seal=0.9)
+    assert res["pos"] == 0.0
+    assert res["complete"] is True
+    assert res["missing_factors"] == []
+
+
+@pytest.mark.parametrize("bad_val", [-0.1, 1.1, float("nan"), float("inf"), float("-inf")])
+def test_pos_decompose_rejects_invalid_and_non_finite(bad_val):
+    res = pos_decompose(source=bad_val, migration=0.8, reservoir=0.7, trap=0.6, seal=0.9)
+    assert res.get("error") == "INVALID_FACTOR_BOUNDS"
+    assert res.get("pos") is None
+    assert res.get("complete") is False
+    # Serialized invalid values must be JSON-safe (no raw NaN/Inf floats)
+    import json
+    json.dumps(res, allow_nan=False)
 
 
 def test_evaluate_decompose_unknown_factor_key_errors():
