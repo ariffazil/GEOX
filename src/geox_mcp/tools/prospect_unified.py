@@ -54,6 +54,12 @@ async def geox_prospect(
     samples: int | None = None,
     seed: int | None = None,
     input_provenance: dict[str, str] | None = None,
+    # ── Rose 2001 chance-factor parameters (mode='decompose') ─────────
+    source: float | None = None,
+    migration: float | None = None,
+    reservoir: float | None = None,
+    trap: float | None = None,
+    seal: float | None = None,
 ) -> dict[str, Any]:
     """Prospect evaluation — volumetrics, POS, EVOI, risk assessment.
 
@@ -297,6 +303,11 @@ async def geox_prospect(
         judge_pin=judge_pin,
         structural_map_inline=structural_map_inline,
         power_params=power_params,
+        source=source,
+        migration=migration,
+        reservoir=reservoir,
+        trap=trap,
+        seal=seal,
     )
     # carrier_bed_refs and prospect_refs only accepted by some mode implementations
     # Only pass if the delegate signature can accept them

@@ -30,6 +30,12 @@ async def geox_prospect_evaluate(
     # exactly one of: power (to solve for n) or nobs (to solve for power).
     # For test=f, also set df_num (k-1).
     power_params: dict[str, Any] | None = None,
+    # ── Rose 2001 chance factors (mode='decompose', None = UNKNOWN) ───────
+    source: float | None = None,
+    migration: float | None = None,
+    reservoir: float | None = None,
+    trap: float | None = None,
+    seal: float | None = None,
 ) -> dict:
     """Integrated prospect evaluation (Volumetrics, POS, EVOI) with optional preview.
 
@@ -88,38 +94,71 @@ async def geox_prospect_evaluate(
     # Inserted before the existing mode dispatch so they short-circuit cleanly.
     # No mutation, no seal, no judgement — just math.
     if mode == "decompose":
-        # Extract chance factors from kwargs that may be passed via power_params
-        # (since Literal doesn't allow custom keys) or via a dedicated factors dict.
-        # For simplicity, we accept them via a single dict in power_params["factors"]
-        # OR via dedicated params structural_map_inline["chance_factors"].
-        # Cleanest path: structural_map_inline carries the chance factors.
-        factors = {}
+        _VALID_FACTORS = ("source", "migration", "reservoir", "trap", "seal")
+        factors: dict[str, Any] = {}
         if structural_map_inline and isinstance(structural_map_inline, dict):
-            factors = structural_map_inline.get("chance_factors", {}) or {}
-        if not factors and power_params and isinstance(power_params, dict):
-            factors = power_params.get("chance_factors", {}) or {}
+            cf = structural_map_inline.get("chance_factors")
+            if isinstance(cf, dict):
+                factors.update(cf)
+        if power_params and isinstance(power_params, dict):
+            cf2 = power_params.get("chance_factors")
+            if isinstance(cf2, dict):
+                for k, v in cf2.items():
+                    factors.setdefault(k, v)
+        # Reject unknown keys inside chance_factors explicitly (never silently ignore).
+        unknown_keys = sorted(k for k in factors.keys() if k not in _VALID_FACTORS)
+        if unknown_keys:
+            return get_standard_envelope(
+                {
+                    "tool": "geox_prospect_evaluate",
+                    "mode": "decompose",
+                    "prospect_ref": prospect_ref,
+                    "error_code": "UNKNOWN_PARAMETER",
+                    "message": f"Unknown chance factor key(s): {unknown_keys}. Allowed: {list(_VALID_FACTORS)}",
+                    "unknown_keys": unknown_keys,
+                    "pos": None,
+                },
+                tool_class="compute",
+                execution_status=ExecutionStatus.RECOVERABLE_ERROR,
+                governance_status=GovernanceStatus.HOLD,
+                artifact_status=ArtifactStatus.REJECTED,
+                claim_tag="UNKNOWN",
+                claim_state="INVALID_INPUT",
+            )
+        # Explicit keyword params take precedence over dict values.
+        explicit = {
+            "source": source,
+            "migration": migration,
+            "reservoir": reservoir,
+            "trap": trap,
+            "seal": seal,
+        }
+        merged: dict[str, float | None] = {}
+        for k in _VALID_FACTORS:
+            merged[k] = explicit[k] if explicit[k] is not None else factors.get(k)
         artifact = pos_decompose(
-            source=factors.get("source", 1.0),
-            migration=factors.get("migration", 1.0),
-            reservoir=factors.get("reservoir", 1.0),
-            trap=factors.get("trap", 1.0),
-            seal=factors.get("seal", 1.0),
+            source=merged["source"],
+            migration=merged["migration"],
+            reservoir=merged["reservoir"],
+            trap=merged["trap"],
+            seal=merged["seal"],
         )
         artifact["tool"] = "geox_prospect_evaluate"
         artifact["mode"] = "decompose"
         artifact["prospect_ref"] = prospect_ref
         artifact["note"] = (
             "Rose 2001 chance-factor decomposition. POS = source × migration × reservoir × trap × seal. "
-            "Independence assumption: factors do not compensate. "
-            "Risk drivers returned as the lowest-2 factors (where uncertainty lives)."
+            "Missing factors remain null (UNKNOWN) and yield pos=null — never defaulted to 1.0."
         )
+        is_complete = bool(artifact.get("complete")) and "error" not in artifact
         return get_standard_envelope(
             artifact,
             tool_class="compute",
-            governance_status=GovernanceStatus.QUALIFY,
-            artifact_status=ArtifactStatus.VERIFIED,
-            claim_tag="DERIVED",
-            claim_state="COMPUTED",
+            execution_status=ExecutionStatus.SUCCESS if is_complete else ExecutionStatus.RECOVERABLE_ERROR,
+            governance_status=GovernanceStatus.QUALIFY if is_complete else GovernanceStatus.HOLD,
+            artifact_status=ArtifactStatus.VERIFIED if is_complete else ArtifactStatus.DRAFT,
+            claim_tag="DERIVED" if is_complete else "UNKNOWN",
+            claim_state="COMPUTED" if is_complete else "INCOMPLETE_INPUT",
         )
 
     if mode == "trajectory":
@@ -555,24 +594,46 @@ async def geox_prospect_evaluate(
             claim_state="JUDGE_PENDING",
         )
 
+    # ── EVIDENCE REF EXISTENCE CHECK (Defect #2: fake IDs never unlock numbers) ──
+    if mode == "screen" and refs:
+        missing_refs = _find_missing_evidence_refs(refs)
+        if missing_refs:
+            return get_standard_envelope(
+                {
+                    "ref": prospect_ref,
+                    "mode": "screen",
+                    "error_code": "EVIDENCE_REF_NOT_FOUND",
+                    "message": f"Evidence reference(s) not found in GEOX store: {missing_refs}",
+                    "missing_evidence_refs": missing_refs,
+                    "pos": None,
+                    "stoiip_p50": None,
+                    "ac_risk": None,
+                },
+                tool_class="compute",
+                execution_status=ExecutionStatus.RECOVERABLE_ERROR,
+                governance_status=GovernanceStatus.HOLD,
+                artifact_status=ArtifactStatus.REJECTED,
+                claim_tag="UNKNOWN",
+                claim_state="EVIDENCE_REF_NOT_FOUND",
+                evidence_refs=[],
+            )
+
     # ── COMPUTE PATH (default) ───────────────────────────────────────────────
+    # Defect #2: never fabricate heuristic POS=0.22 / STOIIP=150 on unmeasured screen mode.
     artifact = {
         "ref": prospect_ref,
         "mode": mode,
-        "ac_risk": ac_risk_score,
-        # NOTE (F13-ratified 2026-09-20): the 0.22/0.35 values are a *screen-mode
-        # default heuristic*, NOT a real POS. For real POS use mode="decompose".
-        "pos": 0.22 if mode == "screen" else 0.35,
-        "pos_default_heuristic": True,
-        "stoiip_p50": 150 if mode == "screen" else 220,
-        "stoiip_p50_default_heuristic": True,
-        "score_type": "heuristic_screening" if mode == "screen" else "appraisal",
+        "ac_risk": None if mode == "screen" else ac_risk_score,
+        "pos": None if mode == "screen" else 0.35,
+        "pos_default_heuristic": False if mode == "screen" else True,
+        "stoiip_p50": None if mode == "screen" else 220,
+        "stoiip_p50_default_heuristic": False if mode == "screen" else True,
+        "score_type": "qualitative_unscored" if mode == "screen" else "appraisal",
         "verdict_available": True,
         "note": (
-            "Use verdict='preview' for reversible advisory, or verdict='commit_ledger' "
-            "(alias 'seal') with ack_irreversible to write this organ's ledger. "
-            "That write is not an arif_judge or VAULT999 verdict. "
-            "For real POS use mode='decompose' with chance factors."
+            "UNKNOWN stays UNKNOWN: screen mode returns pos=null and stoiip_p50=null "
+            "until all 5 chance factors are supplied via mode='decompose' or QC-verified "
+            "evidence is appraised."
         ),
     }
 
@@ -892,59 +953,116 @@ def _gini_coefficient(values: list[int | float]) -> float:
 #            AAPG Hedberg Research Conference Proceedings.
 
 
+def _find_missing_evidence_refs(evidence_refs: list[str]) -> list[str]:
+    """Return refs that cannot be resolved in GEOX's artifact registry or LAS store."""
+    from pathlib import Path
+
+    known: set[str] = set()
+    try:
+        from geox_mcp.tools.kernel._registry import _artifact_registry, _load_artifact_registry_from_disk
+
+        _load_artifact_registry_from_disk()
+        known = set(_artifact_registry)
+    except Exception:
+        known = set()
+
+    store_dir = Path("/data/geox_las")
+    missing: list[str] = []
+    for raw in evidence_refs:
+        ref = str(raw or "").strip()
+        if not ref:
+            missing.append(ref)
+            continue
+        if ref in known:
+            continue
+        stripped = ref.replace("well_las:", "").replace("geox://artifact/", "")
+        if stripped in known:
+            continue
+        found = any((store_dir / f"{stripped}{ext}").exists() for ext in ("", ".json", ".las", ".csv"))
+        if not found:
+            missing.append(ref)
+    return missing
+
+
 def pos_decompose(
-    source: float = 1.0,
-    migration: float = 1.0,
-    reservoir: float = 1.0,
-    trap: float = 1.0,
-    seal: float = 1.0,
+    source: float | None = None,
+    migration: float | None = None,
+    reservoir: float | None = None,
+    trap: float | None = None,
+    seal: float | None = None,
 ) -> dict:
     """Compute POS via Rose 2001 chance-factor decomposition.
 
-    Returns dict with:
-      - pos: scalar product of all factors
-      - factors: {factor_name: value} each rounded
-      - risk_drivers: top-2 lowest factors (where uncertainty lives)
-      - independence_assumption: True (Rose 2001)
+    Missing factors remain None (UNKNOWN) and yield pos=None — never defaulted to 1.0.
     """
-    factors_raw = {
-        "source": float(source),
-        "migration": float(migration),
-        "reservoir": float(reservoir),
-        "trap": float(trap),
-        "seal": float(seal),
+    order = ("source", "migration", "reservoir", "trap", "seal")
+    raw_inputs = {
+        "source": source,
+        "migration": migration,
+        "reservoir": reservoir,
+        "trap": trap,
+        "seal": seal,
     }
+    factors_raw: dict[str, float | None] = {
+        k: (float(v) if v is not None else None) for k, v in raw_inputs.items()
+    }
+    missing = [k for k in order if factors_raw[k] is None]
 
-    # Validate bounds — factors must be probabilities ∈ [0, 1]
-    invalid = {k: v for k, v in factors_raw.items() if not (0.0 <= v <= 1.0)}
+    # Validate bounds on supplied factors only — probabilities must be ∈ [0, 1]
+    invalid = {
+        k: v for k, v in factors_raw.items() if v is not None and not (0.0 <= v <= 1.0)
+    }
     if invalid:
         return {
             "error": "INVALID_FACTOR_BOUNDS",
             "message": "Each chance factor must be in [0, 1]",
             "invalid": invalid,
             "factors_supplied": factors_raw,
+            "pos": None,
+            "missing": missing,
+            "complete": False,
+        }
+
+    supplied = {k: v for k, v in factors_raw.items() if v is not None}
+    sorted_factors = sorted(supplied.items(), key=lambda x: x[1])
+    risk_drivers = [
+        {"factor": k, "value": round(v, 4), "delta_to_1": round(1.0 - v, 4)}
+        for k, v in sorted_factors[:2]
+    ]
+    charge = (
+        round(factors_raw["source"] * factors_raw["migration"], 4)
+        if factors_raw["source"] is not None and factors_raw["migration"] is not None
+        else None
+    )
+
+    if missing:
+        return {
+            "pos": None,
+            "complete": False,
+            "missing": missing,
+            "factors": {k: (round(v, 4) if v is not None else None) for k, v in factors_raw.items()},
+            "charge": charge,
+            "charge_definition": "source × migration",
+            "factor_order": list(order),
+            "risk_drivers": risk_drivers,
+            "independence_assumption": True,
+            "doctrine_ref": "ROSE_2001_RISK_AND_RELIANCE",
+            "eureka_ref": "GEOX_PROSPECT_DECOMPOSE_2026_09_20",
         }
 
     pos = 1.0
     for v in factors_raw.values():
+        assert v is not None
         pos *= v
-
-    # Charge = source × migration (composite). F13-accepted term order:
-    # source, migration, reservoir, trap, seal. Charge rides AFTER migration —
-    # it never replaces the explicit source/migration factors.
-    charge = factors_raw["source"] * factors_raw["migration"]
-
-    # Risk drivers: the 2 LOWEST factors (the ones dragging POS down).
-    # This is the key teaching from Rose: scalar POS hides which factor kills it.
-    sorted_factors = sorted(factors_raw.items(), key=lambda x: x[1])
-    risk_drivers = [{"factor": k, "value": round(v, 3), "delta_to_1": round(1.0 - v, 3)} for k, v in sorted_factors[:2]]
 
     return {
         "pos": round(pos, 4),
-        "factors": {k: round(v, 3) for k, v in factors_raw.items()},
-        "charge": round(charge, 3),
+        "complete": True,
+        "missing": [],
+        "factors": {k: round(v, 4) for k, v in factors_raw.items() if v is not None},
+        "charge": charge,
         "charge_definition": "source × migration",
-        "factor_order": ["source", "migration", "reservoir", "trap", "seal"],
+        "factor_order": list(order),
         "risk_drivers": risk_drivers,
         "independence_assumption": True,
         "doctrine_ref": "ROSE_2001_RISK_AND_RELIANCE",
