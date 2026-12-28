@@ -342,6 +342,7 @@
         .health-card.online .dot { background: #2ed573; box-shadow: 0 0 10px #2ed573; animation: none; }
         .health-card.offline .dot { background: #ff4757; animation: none; }
         .health-card.hold .dot { background: var(--amber-earth); box-shadow: none; animation: none; }
+        .health-card.degraded .dot { background: var(--amber-earth); box-shadow: none; animation: none; }
         @keyframes pulse {
             0% { opacity: 0.4; }
             50% { opacity: 1; }
@@ -707,12 +708,43 @@
             });
         });
 
+        // Pure renderer for the /health card — asserted under node by tests/test_gui_health_status_rendering.py.
+        // /health always answers HTTP 200 (health_handler), so `r.ok` is not an organ-state signal; `status` is.
+        // `status` (organ) and `kernel_verdict` (kernel posture) are derived independently in
+        // health_probe.probe_health_fields — a degraded service under SEAL/SABAR/UNKNOWN must not paint green.
+        function renderAgentsHealth(j) {
+            j = j || {};
+            const tools = j.canonical_tools ?? j.tools_loaded ?? j.tools ?? "—";
+            const st = String(j.status || "unknown").toUpperCase();
+            const kv = String(j.kernel_verdict || "").toUpperCase();
+            if (st !== "HEALTHY") {
+                return {
+                    cls: "degraded",
+                    text: "DEGRADED · " + (j.cause || st) + (kv ? " · Kernel: " + kv : "") + " · " + tools + " tools",
+                    bg: "var(--amber-earth)",
+                    glow: "none",
+                    live: tools + " · degraded",
+                };
+            }
+            if (kv === "HOLD") {
+                // Transport is up but the kernel verdict is HOLD (e.g. F6 unmeasured). Never render that as ONLINE/green.
+                return {
+                    cls: "hold",
+                    text: "HOLD · " + tools + " tools · unmeasured " + ((j.kernel_floors_unmeasured || []).join(", ") || "—"),
+                    bg: "var(--amber-earth)",
+                    glow: "none",
+                    live: tools + " live",
+                };
+            }
+            return { cls: "online", text: "ONLINE · " + tools + " tools", bg: "#2ed573", glow: "0 0 10px #2ed573", live: tools + " live" };
+        }
+
         // Health probe
         async function probeHealth() {
             const card = document.getElementById("health-card");
             const text = document.getElementById("health-text");
             // Reset state classes each poll so a recovered card does not stay red and a degrading card does not stay green.
-            card.classList.remove("online", "hold", "offline");
+            card.classList.remove("online", "hold", "degraded", "offline");
             try {
                 const ctrl = new AbortController();
                 const tid = setTimeout(() => ctrl.abort(), 5000);
@@ -720,22 +752,13 @@
                 clearTimeout(tid);
                 if (r.ok) {
                     const j = await r.json();
-                    const tools = j.canonical_tools ?? j.tools_loaded ?? j.tools ?? "—";
+                    const v = renderAgentsHealth(j);
                     const dot = document.getElementById("tool-count-dot");
-                    const kv = String(j.kernel_verdict || "").toUpperCase();
-                    if (kv === "HOLD") {
-                        // Transport is up but the kernel verdict is HOLD (e.g. F6 unmeasured). Never render that as ONLINE/green.
-                        card.classList.add("hold");
-                        text.textContent = "HOLD · " + tools + " tools · unmeasured " + ((j.kernel_floors_unmeasured || []).join(", ") || "—");
-                        dot.style.background = "var(--amber-earth)";
-                        dot.style.boxShadow = "none";
-                    } else {
-                        card.classList.add("online");
-                        text.textContent = "ONLINE · " + tools + " tools";
-                        dot.style.background = "#2ed573";
-                        dot.style.boxShadow = "0 0 10px #2ed573";
-                    }
-                    document.getElementById("tool-count").textContent = tools + " live";
+                    card.classList.add(v.cls);
+                    text.textContent = v.text;
+                    dot.style.background = v.bg;
+                    dot.style.boxShadow = v.glow;
+                    document.getElementById("tool-count").textContent = v.live;
                 } else {
                     card.classList.add("offline");
                     text.textContent = "UNHEALTHY · HTTP " + r.status;

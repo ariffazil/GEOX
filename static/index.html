@@ -24,8 +24,10 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
 .chip { font-family: var(--font-mono); font-size: .78rem; padding: .2rem .6rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
 .chip.accent { border-color: var(--ember); color: #f3c2b4; }
 .chip.ok { border-color: var(--ok); color: #a7f3d0; }
-.chip.hold { border-color: var(--warn); color: var(--warn); }
-#k-status.hold { color: var(--warn); }
+.chip.hold, .chip.warn { border-color: var(--warn); color: var(--warn); }
+.chip.bad { border-color: var(--bad); color: var(--bad); }
+#k-status.hold, #k-status.warn { color: var(--warn); }
+#k-status.bad { color: var(--bad); }
 nav.tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1.2rem; }
 nav.tabs button { min-height: 40px; padding: .45rem .9rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 600 .88rem var(--font-mono); cursor: pointer; }
 nav.tabs button.active { background: var(--ember); color: #190b07; border-color: var(--ember); }
@@ -64,7 +66,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .5r
     <div class="chips">
       <span class="chip accent">555_COMPUTE_ONLY · NATURAL_LAW</span>
       <span class="chip">Maturity: v-rc1 prototype</span>
-      <span class="chip ok" id="hdr-status">Probing /health…</span>
+      <span class="chip" id="hdr-status">Probing /health…</span>
     </div>
   </header>
 
@@ -272,18 +274,37 @@ footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .5r
     });
   });
 
-  fetch("/health").then(function (r) { return r.json(); }).then(function (h) {
-    // Kernel verdict outranks transport status for display: /health may be "healthy" while kernel_verdict is HOLD (e.g. F6 unmeasured).
+  // /health carries two independent fields [OBS src/geox_mcp/health_probe.py probe_health_fields]:
+  // `status` is the organ status (registry_state + kernel_state + dependency_state, plus surface
+  // drift in the handler); `kernel_verdict` is the kernel posture, quoted verbatim. Render them
+  // independently: a non-HOLD verdict (SEAL/SABAR/UNKNOWN) must never paint a degraded service
+  // green, and a HOLD must never hide behind `status: healthy`. Pure — asserted under node by
+  // tests/test_gui_health_status_rendering.py.
+  function renderHealth(h) {
+    h = h || {};
+    var st = String(h.status || "unknown").toUpperCase();
     var kv = String(h.kernel_verdict || "").toUpperCase();
-    var st = kv || String(h.status || "unknown").toUpperCase();
-    var isHold = kv === "HOLD";
+    var healthy = st === "HEALTHY";
+    var tone = healthy ? (kv === "HOLD" ? "hold" : "ok") : (st === "DEGRADED" ? "warn" : "bad");
+    return {
+      chipText: "Status: " + st + (kv ? " · Kernel: " + kv : ""),
+      chipClass: "chip " + tone,
+      kText: st,
+      kClass: "v" + (tone === "ok" ? "" : " " + tone),
+      kSub: "Kernel: " + (kv || "UNKNOWN") + " · Registry: " + (h.registry_state || "UNKNOWN") + " · Version: " + (h.version || "—") +
+        " · failing: [" + (h.kernel_floors_failing || []).join(", ") + "] · unmeasured: [" + (h.kernel_floors_unmeasured || []).join(", ") + "]"
+    };
+  }
+
+  fetch("/health").then(function (r) { return r.json(); }).then(function (h) {
+    var v = renderHealth(h);
     var hs = document.getElementById("hdr-status");
-    hs.textContent = "Status: " + st;
-    hs.className = "chip " + (isHold ? "hold" : "ok");
+    hs.textContent = v.chipText;
+    hs.className = v.chipClass;
     var ks = document.getElementById("k-status");
-    ks.textContent = st;
-    ks.className = "v" + (isHold ? " hold" : "");
-    document.getElementById("k-status-sub").textContent = "Transport: " + String(h.status || "unknown").toUpperCase() + " · Registry: " + (h.registry_state || "UNKNOWN") + " · Version: " + (h.version || "—") + " · failing: [" + (h.kernel_floors_failing || []).join(", ") + "] · unmeasured: [" + (h.kernel_floors_unmeasured || []).join(", ") + "]";
+    ks.textContent = v.kText;
+    ks.className = v.kClass;
+    document.getElementById("k-status-sub").textContent = v.kSub;
     var sd = h.surface_drift || {};
     var gd = h.geox_source_drift || {};
     document.getElementById("obs-drift").textContent = "Surface drift: " + (sd.ok ? "0 (OK)" : "DRIFT") + " · Repo drift: " + (gd.drift ? "TRUE" : "0");
@@ -291,8 +312,12 @@ footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .5r
     document.getElementById("raw-health").textContent = JSON.stringify(h, null, 2);
     document.getElementById("ftr-meta").textContent = "GEOX · 555_COMPUTE_ONLY · Build SHA: " + (h.git_version || "unknown") + " · Version: " + (h.version || "unknown");
   }).catch(function () {
-    document.getElementById("hdr-status").textContent = "Offline preview";
-    document.getElementById("k-status").textContent = "OFFLINE";
+    var hs = document.getElementById("hdr-status");
+    hs.textContent = "Offline preview";
+    hs.className = "chip bad";
+    var ks = document.getElementById("k-status");
+    ks.textContent = "OFFLINE";
+    ks.className = "v bad";
   });
 
   fetch("/tools").then(function (r) { return r.json(); }).then(function (d) {
