@@ -24,6 +24,8 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
 .chip { font-family: var(--font-mono); font-size: .78rem; padding: .2rem .6rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
 .chip.accent { border-color: var(--ember); color: #f3c2b4; }
 .chip.ok { border-color: var(--ok); color: #a7f3d0; }
+.chip.hold { border-color: var(--warn); color: var(--warn); }
+#k-status.hold { color: var(--warn); }
 nav.tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1.2rem; }
 nav.tabs button { min-height: 40px; padding: .45rem .9rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 600 .88rem var(--font-mono); cursor: pointer; }
 nav.tabs button.active { background: var(--ember); color: #190b07; border-color: var(--ember); }
@@ -271,10 +273,17 @@ footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .5r
   });
 
   fetch("/health").then(function (r) { return r.json(); }).then(function (h) {
-    var st = String(h.status || "unknown").toUpperCase();
-    document.getElementById("hdr-status").textContent = "Status: " + st;
-    document.getElementById("k-status").textContent = st;
-    document.getElementById("k-status-sub").textContent = "Registry: " + (h.registry_state || "UNKNOWN") + " · Version: " + (h.version || "—");
+    // Kernel verdict outranks transport status for display: /health may be "healthy" while kernel_verdict is HOLD (e.g. F6 unmeasured).
+    var kv = String(h.kernel_verdict || "").toUpperCase();
+    var st = kv || String(h.status || "unknown").toUpperCase();
+    var isHold = kv === "HOLD";
+    var hs = document.getElementById("hdr-status");
+    hs.textContent = "Status: " + st;
+    hs.className = "chip " + (isHold ? "hold" : "ok");
+    var ks = document.getElementById("k-status");
+    ks.textContent = st;
+    ks.className = "v" + (isHold ? " hold" : "");
+    document.getElementById("k-status-sub").textContent = "Transport: " + String(h.status || "unknown").toUpperCase() + " · Registry: " + (h.registry_state || "UNKNOWN") + " · Version: " + (h.version || "—") + " · failing: [" + (h.kernel_floors_failing || []).join(", ") + "] · unmeasured: [" + (h.kernel_floors_unmeasured || []).join(", ") + "]";
     var sd = h.surface_drift || {};
     var gd = h.geox_source_drift || {};
     document.getElementById("obs-drift").textContent = "Surface drift: " + (sd.ok ? "0 (OK)" : "DRIFT") + " · Repo drift: " + (gd.drift ? "TRUE" : "0");

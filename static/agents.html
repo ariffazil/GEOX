@@ -294,6 +294,8 @@
         .tool-card .badge.lane-compute { color: var(--amber-earth); border-color: rgba(245, 158, 11, 0.2); }
         .tool-card .badge.lane-judgment { color: #fb7175; border-color: rgba(251, 113, 117, 0.2); }
         .tool-card .badge.lane-discovery { color: var(--text-med); }
+        .tool-card .badge.lane-evidence { color: var(--emerald-wealth); border-color: rgba(16, 185, 129, 0.2); }
+        .tool-card .badge.lane-reasoning { color: var(--cyan-gov); border-color: rgba(6, 182, 212, 0.2); }
 
         /* Code block */
         pre {
@@ -339,6 +341,7 @@
         }
         .health-card.online .dot { background: #2ed573; box-shadow: 0 0 10px #2ed573; animation: none; }
         .health-card.offline .dot { background: #ff4757; animation: none; }
+        .health-card.hold .dot { background: var(--amber-earth); box-shadow: none; animation: none; }
         @keyframes pulse {
             0% { opacity: 0.4; }
             50% { opacity: 1; }
@@ -580,14 +583,14 @@
 
         <section>
             <h2><span class="num">03</span> Tool Registry</h2>
-            <p>The 31 public tools below match the SOT snapshot at <code>CANONICAL_PUBLIC_SURFACE.json</code>. The live count returned by <code>:8081/health</code> (shown in the hero strip) is the authoritative witness — the list below may lag by a release.</p>
+            <p>The 29 public tools below are the SOT snapshot (<code>tools_sot.yaml</code> → <code>CANONICAL_PUBLIC_SURFACE.json</code>) at this build. The live count returned by <code>:8081/health</code> (shown in the hero strip) is the authoritative witness — the list below may lag by a release.</p>
 
             <div class="tool-filters">
                 <button class="filter-btn active" data-filter="all">All (SOT snapshot)</button>
                 <button class="filter-btn" data-filter="evidence">observe · evidence</button>
                 <button class="filter-btn" data-filter="reasoning">reason · reasoning</button>
                 <button class="filter-btn" data-filter="judgment">judgment · judgment</button>
-                <button class="filter-btn" data-filter="discovery">discovery</button>
+                <button class="filter-btn" data-filter="compute">compute</button>
             </div>
 
             <div class="tools-grid" id="tools-grid">
@@ -645,39 +648,39 @@
     </div>
 
     <script>
-        // Tool registry — synced from CANONICAL_PUBLIC_SURFACE.json (read-only reference)
+        // Tool registry — hand-maintained snapshot of tools_sot.yaml (29 canonical public tools;
+        // name / lane / description verbatim from the SOT). Live witness is /health + MCP tools/list;
+        // this list may lag by a release. Every entry below must exist in tools_sot.yaml — no ghost names.
         const TOOLS = [
-            { name: "geox_well_ingest", desc: "Load well log data from LAS, SEG-Y, DST, deviation, or tops files. Auto-detects format.", lane: "evidence" },
-            { name: "geox_petrophysics", desc: "Vsh, porosity, Sw, permeability, net pay, LEM inference, QC. Archie + density methods.", lane: "reasoning" },
+            { name: "geox_basin", desc: "Unified basin intelligence: profile, resolve, macrostrat, backstrip, mass balance, thermal maturity, map context, deep time, tectonic reconstruction. Macrostrat-backed modes name the coverage class (unit_polygon / map_polygon / none) and the upstream build that answered, so a zero count is never read as \"no bedrock\".", lane: "reasoning" },
+            { name: "geox_calibration_register_witness", desc: "Register a CalibrationWitness for structural interpretation. Validates schema, checks completeness blockers (missing axes, depth-without-velocity). Returns VOID on bad input, HOLD on missing calibration.", lane: "compute" },
+            { name: "geox_claim", desc: "Claim lifecycle: create, validate, challenge, seal, evidence, falsify, synthesize, contradict. Modes: create, validate, challenge, seal, attach, falsify, discover, synthesize, abduct, contradict, scan. Every claim edge carries an epistemic label, a coverage score and a falsifier state (FALSIFIABLE / UNFALSIFIABLE_AS_STATED / UNVERIFIED) — a claim with no falsifier is flagged, never hidden.", lane: "reasoning" },
+            { name: "geox_contrast_metabolize", desc: "Unified anomalous contrast metabolic pipeline. Binds three stages into one call: ISOLATE (deterministic acoustic impedance contrast detection) then MEASURE (AVO gradient + LMR estimates) then CLASSIFY (>=3 stratigraphic trap hypotheses). substrate_class=INERT. Local max QUALIFIED_CANDIDATE - arifOS seals.", lane: "reasoning" },
+            { name: "geox_deep_time", desc: "Deep time: Earth state, dynamical systems, DDE reasoning over the Macrostrat lexicon (columns, units, intervals). Modes: dde_reason. It reasons over the published lexicon, NOT over the literature knowledge graph — that graph is not a public route.", lane: "compute" },
+            { name: "geox_extract_display_proxy", desc: "Extract display-derived proxy from raster seismic image. Requires CalibrationWitness. Output labeled DISPLAY_DERIVED_PROXY — NOT suitable for AVO, amplitude preservation, or native well-tie.", lane: "compute" },
+            { name: "geox_extract_native_trace", desc: "Extract a native seismic trace from a registered source. Returns NativeTraceRef with full provenance. HOLD for unverified authority, restricted data, or missing source.", lane: "compute" },
+            { name: "geox_geomechanics", desc: "Geomechanical analysis: bulk/shear/young modulus, poisson ratio, acoustic impedance, stress polygon.", lane: "reasoning" },
+            { name: "geox_glof", desc: "Unified GLOF multi-phase cascade simulation. Multi-phase physics: solid dam → granular debris → liquid flood (Mohr-Coulomb + Saint-Venant + 33D zen-33 state). Modes: run (full cascade in one call), inverse (Bayesian grid-search), mcmc (MCMC posterior), propagate (Saint-Venant 1D), phase (yield surface debug). Replaces 7 individual geox_glof_cascade_* tools (333 ARCHITECT 2026-09-19).", lane: "reasoning" },
+            { name: "geox_grid", desc: "Corner-point grid compute via xtgeo: inspect caller-supplied coordsv/zcornsv/actnumsv arrays (dims, active cells, bulk volume) or generate a deterministic synthetic box grid. Pure compute, no filesystem access, dimension-capped.", lane: "evidence" },
+            { name: "geox_list_registered_sources", desc: "List all registered native seismic sources with classification, authority, trace count, and sample metadata.", lane: "compute" },
+            { name: "geox_map", desc: "Map intelligence: layer discovery, scene composition, preview. Modes: layers_list, scene_plan, render_preview.", lane: "compute" },
+            { name: "geox_model", desc: "Geological modeling: subsurface inversion, 2D cross-sections, GemPy 3D. Modes: subsurface, geological_generate, gempy_3d.", lane: "compute" },
+            { name: "geox_observe", desc: "Canonical multimodal Earth observation umbrella (Earth Witness v1). Rock/outcrop/core/thin_section/fossil/seismic_display/map/section intake → governed EarthObservationPacket. Vision output is EVIDENCE only; interpretations stay HYPOTHESIS; no hydrocarbon claim from image alone (I1-I9); missing diagnostics → INPUT_REQUIRED; local ceiling QUALIFIED_CANDIDATE — arifOS seals only.", lane: "evidence" },
+            { name: "geox_paleobiodb_query", desc: "Query the Paleobiology Database (PBDB v1.2) for taxa, occurrences, and biozones. Modes: taxa (resolve a taxon), occurrence (fossil occurrence records), zone (biozones by scale), age_intervals (ICS / nanno / foram zones). Read-only, public-domain fossil data.", lane: "evidence" },
+            { name: "geox_petrophysics", desc: "Unified petrophysics: Vsh, porosity, Sw, permeability, net pay, LEM inference, QC. Modes: generate, verify, lem_inference, stoip_feed, qc.", lane: "reasoning" },
+            { name: "geox_prospect", desc: "Prospect evaluation: volumetrics, POS, EVOI, risk assessment. Modes: screen, evaluate.", lane: "judgment" },
+            { name: "geox_register_native_source", desc: "Register a native SEG-Y source for trace extraction. Validates file existence, computes SHA256, extracts binary header metadata. Authority downgrade: OPERATOR_APPROVED without actor → UNVERIFIED.", lane: "compute" },
+            { name: "geox_resqml_io", desc: "RESQML grid export via resqpy: regular grids (extent_kji + increments) or ALIGNED corner-point grids (coordsv/zcornsv/actnumsv, split-pillar rejected); return base64 EPC + HDF5 with SHA-256 provenance, self-verified by round-trip read. Transient scratch only; no persistent server state.", lane: "evidence" },
+            { name: "geox_seismic_compute", desc: "Seismic computation: AVO forward modeling (Zoeppritz, Shuey, LMR, Castagna) and 2D section attribute stack (amplitude, complex-trace, frequency and structure families).", lane: "reasoning" },
             { name: "geox_seismic_ingest", desc: "SEG-Y I/O, header inspection, export.", lane: "evidence" },
-            { name: "geox_seismic_compute", desc: "Synthetic, well tie, time-depth anchor, contrast attributes, inversion.", lane: "reasoning" },
-            { name: "geox_seismic_interpret", desc: "Propose geometry, physics-gate, compare hypotheses. NOT autonomous SEAL.", lane: "reasoning" },
-            { name: "geox_subsurface_model", desc: "Joint inversion, gravity/magnetic forward, MT forward modeling.", lane: "reasoning" },
-            { name: "geox_basin", desc: "Profile, resolve, macrostrat, backstrip, mass balance, thermal maturity, deep time, tectonic reconstruction.", lane: "reasoning" },
-            { name: "geox_sequence", desc: "Well correlation, biostrat parsing and falsification.", lane: "reasoning" },
-            { name: "geox_geomechanics", desc: "Moduli, stress polygon, pore pressure, acoustic impedance.", lane: "reasoning" },
-            { name: "geox_deep_time_state", desc: "Earth State Vector through deep time: GPTS, CO2, sea level, temperature, paleogeography.", lane: "evidence" },
-            { name: "geox_claim", desc: "Create, validate, challenge, seal, evidence, consequence, optionality, cascade, feedback integrity, truth challenge.", lane: "judgment" },
-            { name: "geox_prospect", desc: "Volumetrics, POS, EVOI, risk assessment. Modes: screen, evaluate.", lane: "judgment" },
-            { name: "geox_gravmag_studio", desc: "Gravity/magnetic forward modeling and screening. ui://geox/gravmag-studio.html.", lane: "reasoning" },
-            { name: "geox_well_desk", desc: "Well desk: interactive view, publish rendered panel, render well panel. ui://geox/well-desk.", lane: "evidence" },
-            { name: "geox_surface_status", desc: "Federation-standard registry probe: tool discovery and health status.", lane: "evidence" },
-            { name: "geox_evidence", desc: "Unified evidence synthesis: discover, synthesize, abduct, contradict, spatial_block.", lane: "evidence" },
-            { name: "geox_basin_backstrip", desc: "1D basin backstripping: Steckler & Watts 1978 + Sclater & Christie 1980.", lane: "reasoning" },
-            { name: "geox_sediment_mass_balance", desc: "Source-to-sink sediment volume and mass accounting. Peters 2012 framework.", lane: "reasoning" },
-            { name: "geox_thermal_maturity_history", desc: "Burial + heat flow + maturity modeling through time. EasyRo + TTI.", lane: "reasoning" },
-            { name: "geox_claim_graph_evaluate", desc: "Evaluate parent claim validity when child claims fail. DAG with AND/OR/WEIGHTED.", lane: "judgment" },
-            { name: "geox_falsify", desc: "Popperian falsification — Kill Matrix K001–K007 + contradiction scan.", lane: "judgment" },
-            { name: "geox_contradiction_scan", desc: "Scan claims for contradictions using 13-type ontology. Classifies severity + resolution.", lane: "judgment" },
-            { name: "geox_lem_predict", desc: "LEM inference — predict rock properties (porosity, Sw, lithology) from well logs.", lane: "reasoning" },
-            { name: "geox_to_wealth_bridge", desc: "Cross-organ bridge: GEOX prospect economics → WEALTH score_kernel input.", lane: "evidence" },
-            { name: "geox_map_export_package", desc: "Package map layers and annotations into portable formats.", lane: "reasoning" },
-            { name: "geox_visual_understand", desc: "Extract visual patterns from seismic section images using deep learning.", lane: "evidence" },
-            { name: "geox_visual_generate_hypotheses", desc: "Generate geological hypotheses across discontinuity gaps in seismic data.", lane: "reasoning" },
-            { name: "geox_map_layers_list", desc: "List available map layers and their spatial extents.", lane: "discovery" },
-            { name: "geox_map_scene_plan", desc: "Plan map scene composition: layer ordering, zoom, and annotation layout.", lane: "reasoning" },
-            { name: "geox_map_render_preview", desc: "Render preview of map scene for quality review before export.", lane: "reasoning" },
-            { name: "geox_workspace", desc: "Persistent geological context across all tools. Set basin/play/well once; every tool inherits.", lane: "evidence" }
+            { name: "geox_seismic_interpret", desc: "One semantic capability — propose geometry, physics-gate, compare hypotheses (NOT autonomous SEAL). Live modes: horizon_contrast, fault_sticks, volume_frame, blend, structure_validate, interpret (interpretation_bundle ≥3 hyps), interpret_section/rsi_pipeline (INT_SEISMIC), segy_slice. Gates return PASS|WARN|KILL|UNMEASURED + receipt_hash. preferred_hypothesis always null from GEOX. Local max QUALIFIED_CANDIDATE — arifOS seals only.", lane: "reasoning" },
+            { name: "geox_source", desc: "Source rock & diagenesis: TOC, kerogen, maturity, compaction. Modes: source_rock, diagenesis.", lane: "compute" },
+            { name: "geox_spatial", desc: "Spatial intelligence: H3, LanceDB, STAC. Modes: h3_index, lancedb_store, stac_discover.", lane: "compute" },
+            { name: "geox_surface_status", desc: "Canonical registry probe: public surface truth (count, canonical_tools, verdict, live_counts, deployed build). Self-witness for surface SOT; the same surface reports the federation edge aggregate and the inherited constitutional verdict, so a degraded sibling is visible instead of silent.", lane: "compute" },
+            { name: "geox_temporal", desc: "Temporal analytics: decline curve, RRR, basin lifecycle, cadence. Modes: decline, rrr, basin_lifecycle, cadence.", lane: "compute" },
+            { name: "geox_well", desc: "Well intelligence: view curves, open desk, desurvey. Modes: view, desk.", lane: "reasoning" },
+            { name: "geox_well_ingest", desc: "Load well log data from LAS, SEG-Y, DST, deviation, or tops files. Auto-detects format.", lane: "evidence" },
+            { name: "geox_well_qc", desc: "Quality control for well data: depth monotonicity, null %, physical range checks.", lane: "evidence" },
         ];
 
         const grid = document.getElementById("tools-grid");
@@ -708,6 +711,8 @@
         async function probeHealth() {
             const card = document.getElementById("health-card");
             const text = document.getElementById("health-text");
+            // Reset state classes each poll so a recovered card does not stay red and a degrading card does not stay green.
+            card.classList.remove("online", "hold", "offline");
             try {
                 const ctrl = new AbortController();
                 const tid = setTimeout(() => ctrl.abort(), 5000);
@@ -715,12 +720,22 @@
                 clearTimeout(tid);
                 if (r.ok) {
                     const j = await r.json();
-                    card.classList.add("online");
-                    const tools = j.tools_loaded ?? j.tools ?? "—";
-                    text.textContent = "ONLINE · " + tools + " tools";
+                    const tools = j.canonical_tools ?? j.tools_loaded ?? j.tools ?? "—";
+                    const dot = document.getElementById("tool-count-dot");
+                    const kv = String(j.kernel_verdict || "").toUpperCase();
+                    if (kv === "HOLD") {
+                        // Transport is up but the kernel verdict is HOLD (e.g. F6 unmeasured). Never render that as ONLINE/green.
+                        card.classList.add("hold");
+                        text.textContent = "HOLD · " + tools + " tools · unmeasured " + ((j.kernel_floors_unmeasured || []).join(", ") || "—");
+                        dot.style.background = "var(--amber-earth)";
+                        dot.style.boxShadow = "none";
+                    } else {
+                        card.classList.add("online");
+                        text.textContent = "ONLINE · " + tools + " tools";
+                        dot.style.background = "#2ed573";
+                        dot.style.boxShadow = "0 0 10px #2ed573";
+                    }
                     document.getElementById("tool-count").textContent = tools + " live";
-                    document.getElementById("tool-count-dot").style.background = "#2ed573";
-                    document.getElementById("tool-count-dot").style.boxShadow = "0 0 10px #2ed573";
                 } else {
                     card.classList.add("offline");
                     text.textContent = "UNHEALTHY · HTTP " + r.status;
