@@ -25,6 +25,8 @@ Scope notes (so a FAIL is never misread):
 Usage:
     python scripts/deploy_execution_smoke.py [--host 127.0.0.1] [--port 8081] [--timeout 90]
 Exit 0 iff every case PASSes. Anything else is a deploy failure → rollback.
+Auth (2026-12-29): sends `Authorization: Bearer $GEOX_SECRET_TOKEN` when that env
+var is set; sends no Authorization header when it is unset. The value is never printed.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import sys
 import time
 
@@ -148,11 +151,19 @@ class Mcp:
         self.session: str | None = None
         self._id = 0
         self._http = httpx.Client(timeout=timeout)
+        # 2026-12-29: McpAuthMiddleware answers 401 to every /mcp request without
+        # `Authorization: Bearer $GEOX_SECRET_TOKEN` once that token is configured.
+        # This smoke is such a client. The value is read from the process
+        # environment (deploy_geox_service.sh resolves env → unit EnvironmentFile),
+        # is sent only as that header, and is never printed.
+        self.token = os.environ.get("GEOX_SECRET_TOKEN") or ""
 
     def _headers(self) -> dict:
         h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
         if self.session:
             h["Mcp-Session-Id"] = self.session
+        if self.token:
+            h["Authorization"] = f"Bearer {self.token}"
         return h
 
     def _parse(self, resp: httpx.Response, want_id: int) -> dict:
@@ -233,6 +244,9 @@ def main() -> int:
     a = ap.parse_args()
 
     mcp = Mcp(a.host, a.port, a.timeout)
+    print(
+        f"[smoke] auth: {'Bearer token present' if mcp.token else 'NO token (GEOX_SECRET_TOKEN unset) — a fail-closed service answers 401'}"
+    )
     mcp.handshake()
     failures = 0
     for tool, args, family, pred in CASES:

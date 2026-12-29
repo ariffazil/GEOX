@@ -29,6 +29,33 @@ MODE=${1:-deploy}
 die() { echo "STOP: $*" >&2; exit 1; }
 say() { echo "[deploy] $*"; }
 
+# ── 0. Bearer token for the deploy's own post-restart probes (2026-12-29) ──────
+# McpAuthMiddleware (server.py) rejects every /mcp request without
+# `Authorization: Bearer $GEOX_SECRET_TOKEN` once that token is configured. The
+# deploy's tools/list + public probes and the execution smoke are /mcp clients
+# and must authenticate like any other client. Precedence: the invoking
+# environment, else the unit's EnvironmentFile — the file the service itself
+# reads, so the probe uses the token the service validates against.
+# The value is never echoed, never logged, never placed on a command line:
+# curl receives its header through stdin (`--config -`, auth_cfg below).
+GEOX_SECRET_TOKEN=${GEOX_SECRET_TOKEN:-}
+ENVFILE=${GEOX_ENV_FILE:-/etc/geox/geox.env}
+if [ -z "$GEOX_SECRET_TOKEN" ] && [ -r "$ENVFILE" ]; then
+  GEOX_SECRET_TOKEN=$(sed -n 's/^GEOX_SECRET_TOKEN=//p' "$ENVFILE" | head -n 1 | tr -d '\r' \
+    | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'\$//")
+fi
+auth_cfg() {
+  # curl config on stdin. A token containing a double quote is not representable
+  # here; curl then fails → counts=0 → rollback (fails closed, never open).
+  if [ -n "$GEOX_SECRET_TOKEN" ]; then printf 'header = "Authorization: Bearer %s"\n' "$GEOX_SECRET_TOKEN"; fi
+}
+if [ -n "$GEOX_SECRET_TOKEN" ]; then
+  say "auth: Bearer token loaded (${#GEOX_SECRET_TOKEN} chars) — probes authenticate"
+else
+  say "auth: no GEOX_SECRET_TOKEN in env or $ENVFILE — probes send no Authorization"
+  say "auth: (a fail-closed service answers 401 → counts=0 → rollback, by design)"
+fi
+
 [ -d "$PROD/.git" ] || die "no git repo at $PROD"
 PREV=$(git -C "$PROD" rev-parse HEAD 2>/dev/null || true)
 
@@ -102,10 +129,14 @@ systemctl restart "$SERVICE"
 sleep 6
 systemctl is-active --quiet "$SERVICE" || rollback
 
-counts=$(curl -s -m 15 -X POST "http://127.0.0.1:${PORT}/mcp" \
+# 2026-12-29: the Authorization header (when a token is configured) is fed from
+# stdin. Also `{ grep || true; }`: under `set -euo pipefail` a 401 body has no
+# "name" match, which made this assignment fail and the script EXIT silently —
+# no "live tools" line, NO rollback, TARGET left live. Now it reaches rollback.
+counts=$(auth_cfg | curl -s -m 15 --config - -X POST "http://127.0.0.1:${PORT}/mcp" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
-  | grep -o '"name":"geox_[a-z_0-9]*"' | sort -u | wc -l)
+  | { grep -o '"name":"geox_[a-z_0-9]*"' || true; } | sort -u | wc -l)
 say "live tools: $counts"
 [ "${counts:-0}" -gt 0 ] || rollback
 
@@ -114,7 +145,7 @@ say "live tools: $counts"
 # then served geox_model.physics_section as "Renderer script not found" for nine
 # minutes. Each public tool family now does one small deterministic LOCAL piece of
 # real work (asset loading included). Calibrated PASS on a461ec73; FAILs on 35bc5f88.
-( "$VENV/bin/python" "$PROD/scripts/deploy_execution_smoke.py" --port "$PORT" ) || rollback
+( export GEOX_SECRET_TOKEN; "$VENV/bin/python" "$PROD/scripts/deploy_execution_smoke.py" --port "$PORT" ) || rollback
 
 # Public probe retries. Measured 2026-12-03: 2 of 3 deploys got HTTP 429 from the
 # edge at t+6s (right after restart) and 200 by t+25s — the box's own federation
