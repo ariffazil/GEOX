@@ -1004,9 +1004,7 @@ def pos_decompose(
         "trap": trap,
         "seal": seal,
     }
-    factors_raw: dict[str, float | None] = {
-        k: (float(v) if v is not None else None) for k, v in raw_inputs.items()
-    }
+    factors_raw: dict[str, float | None] = {k: (float(v) if v is not None else None) for k, v in raw_inputs.items()}
     missing = [k for k in order if factors_raw[k] is None]
 
     # Validate bounds and finiteness on supplied factors — probabilities must be finite ∈ [0, 1]
@@ -1018,9 +1016,7 @@ def pos_decompose(
         return val if _math.isfinite(val) else str(val)
 
     invalid = {
-        k: _json_safe_num(v)
-        for k, v in factors_raw.items()
-        if v is not None and (not _math.isfinite(v) or not (0.0 <= v <= 1.0))
+        k: _json_safe_num(v) for k, v in factors_raw.items() if v is not None and (not _math.isfinite(v) or not (0.0 <= v <= 1.0))
     }
     if invalid:
         return {
@@ -1036,10 +1032,7 @@ def pos_decompose(
 
     supplied = {k: v for k, v in factors_raw.items() if v is not None}
     sorted_factors = sorted(supplied.items(), key=lambda x: x[1])
-    risk_drivers = [
-        {"factor": k, "value": round(v, 4), "delta_to_1": round(1.0 - v, 4)}
-        for k, v in sorted_factors[:2]
-    ]
+    risk_drivers = [{"factor": k, "value": round(v, 4), "delta_to_1": round(1.0 - v, 4)} for k, v in sorted_factors[:2]]
     charge = (
         round(factors_raw["source"] * factors_raw["migration"], 4)
         if factors_raw["source"] is not None and factors_raw["migration"] is not None
