@@ -2760,24 +2760,54 @@ class OriginValidationMiddleware(BaseHTTPMiddleware):
         "https://127.0.0.1",
     )
 
+    # Subdomains allowed by suffix without enumerating every host.
+    ALLOWED_ORIGIN_SUFFIXES: tuple[str, ...] = (
+        ".claude.ai",
+        ".anthropic.com",
+        ".oaiusercontent.com",
+        ".mcpjam.com",
+    )
+
+    @classmethod
+    def _origin_allowed(cls, origin: str) -> bool:
+        """DNS-rebinding guard. Exact scheme+host; '*.' terms match a real subdomain.
+
+        HARDENED 2026-12-30: replaced `origin.startswith(prefix)` and the
+        substring `in origin` subdomain test. Those let lookalike origins
+        through (claude.ai.evil.example, chatgpt.com.evil.example).
+        """
+        from urllib.parse import urlsplit
+
+        parsed = urlsplit(origin)
+        scheme = (parsed.scheme or "").lower()
+        host = (parsed.hostname or "").lower()
+        if not scheme or not host:
+            return False
+        for entry in cls.ALLOWED_ORIGIN_PREFIXES:
+            cand = entry.lower()
+            if "://*." in cand:
+                entry_scheme, wild = cand.split("://", 1)
+                domain = wild[2:]
+                if scheme == entry_scheme and (host == domain or host.endswith("." + domain)):
+                    return True
+            elif "://" in cand:
+                entry_scheme, entry_host = cand.split("://", 1)
+                if scheme == entry_scheme and host == entry_host:
+                    return True
+        if scheme == "https":
+            for suffix in cls.ALLOWED_ORIGIN_SUFFIXES:
+                if host.endswith(suffix):
+                    return True
+        return False
+
     async def dispatch(self, request: Request, call_next):
         if request.url.path.startswith("/mcp"):
             origin = request.headers.get("origin", "")
-            if origin and not any(origin.startswith(p) for p in self.ALLOWED_ORIGIN_PREFIXES):
-                # Allow anthropic / oaiusercontent / mcpjam subdomains without enumerating every host
-                if not (
-                    origin.startswith("https://")
-                    and (
-                        origin.endswith(".claude.ai")
-                        or ".anthropic.com" in origin
-                        or ".oaiusercontent.com" in origin
-                        or origin.endswith(".mcpjam.com")
-                    )
-                ):
-                    return JSONResponse(
-                        {"error": "Invalid Origin", "detail": "DNS rebinding protection"},
-                        status_code=403,
-                    )
+            if origin and not self._origin_allowed(origin):
+                return JSONResponse(
+                    {"error": "Invalid Origin", "detail": "DNS rebinding protection"},
+                    status_code=403,
+                )
         return await call_next(request)
 
 
