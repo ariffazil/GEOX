@@ -52,8 +52,8 @@
 # SIXTH LANE (outside this repo, not reconciled here — different machine
 # target): /root/scripts/windows-geox-setup.ps1:68 pins fastmcp==3.3.1.
 mcp==1.30.0
-fastmcp==4.1.6
-fastmcp-slim==4.1.6
+fastmcp==4.2.12
+fastmcp-slim==4.2.12
 pydantic==2.14.0
 uvicorn==0.54.0
 starlette==1.7.0
