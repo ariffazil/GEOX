@@ -2,7 +2,7 @@
   "$schema": "https://a2aproject.github.io/A2A/schema/agent-card.json",
   "protocolVersion": "1.0.1",
   "name": "GEOX — Governed Earth Intelligence",
-  "description": "Earth Intelligence organ of the arifOS federation. 39 canonical MCP tools across seismic, petrophysics, basin analysis, prospect evaluation, sequence stratigraphy, LAS/SEG-Y inspection, and Vision V1. Evidence-only — never a policy judge. Every claim carries physics provenance, uncertainty bands, and constitutional governance.",
+  "description": "Earth Intelligence organ of the arifOS federation. 29 canonical MCP tools across seismic ingest/compute/interpretation, well & petrophysics, basin & structural model, deep time, hazard simulation, prospect evaluation, claim governance, spatial/RESQML IO, and multimodal observation. Evidence-only — never a policy judge. Every claim carries physics provenance, uncertainty bands, and constitutional governance.",
   "url": "https://geox.arif-fazil.com",
   "provider": {
     "organization": "arifOS by Muhammad Arif bin Fazil",
@@ -27,16 +27,23 @@
     }
   ],
   "tools": [
-    {"name": "Data Ingest & QC", "tools": ["geox_data_ingest_bundle", "geox_data_qc_bundle", "geox_header_inspect", "geox_las_inspect", "geox_seismic_segy_inspect", "geox_dst_ingest_test"]},
-    {"name": "Evidence Discovery & Reasoning", "tools": ["geox_evidence_discover", "geox_evidence_reason", "geox_evidence_attach", "geox_report_to_workflow"]},
-    {"name": "Subsurface & Petrophysics", "tools": ["geox_subsurface_generate_candidates", "geox_subsurface_verify_integrity"]},
-    {"name": "Seismic Physics", "tools": ["geox_seismic_compute", "geox_seismic_compute_attribute_tool", "geox_volume_frame_tool", "geox_blend_volume_tool", "geox_segy_export_tool", "geox_fault_stick_ingest_tool", "geox_attribute_registry_list_tool"]},
-    {"name": "Horizon & Structure", "tools": ["geox_horizon_contrast_surface", "geox_coord_transform_tool", "geox_blockspace_resolution_tool"]},
-    {"name": "Sequence Stratigraphy", "tools": ["geox_sequence_interpret"]},
-    {"name": "Basin & Prospect Evaluation", "tools": ["geox_basin_resolve", "geox_basin_profile", "geox_prospect_evaluate", "geox_query_intake", "geox_literature_ingest"]},
-    {"name": "Claim Engine", "tools": ["geox_claim_create", "geox_claim_validate", "geox_claim_challenge", "geox_claim_seal"]},
-    {"name": "Governance & Registry", "tools": ["geox_system_registry_status", "geox_abstraction_guard", "geox_map_context_scene"]},
-    {"name": "Vision V1 (Layer 1)", "tools": ["geox_vision_perceptual_inventory", "geox_vision_minimax_inference", "geox_vision_calibrate", "geox_vision_audit"]}
+    {"name": "earth.basin", "tools": ["geox_basin"]},
+    {"name": "earth.governance", "tools": ["geox_claim"]},
+    {"name": "earth.hazard", "tools": ["geox_glof"]},
+    {"name": "earth.model", "tools": ["geox_model"]},
+    {"name": "earth.multimodal", "tools": ["geox_observe"]},
+    {"name": "earth.paleobiology", "tools": ["geox_paleobiodb_query"]},
+    {"name": "earth.petrophysics", "tools": ["geox_petrophysics"]},
+    {"name": "earth.prospect", "tools": ["geox_prospect"]},
+    {"name": "earth.registry", "tools": ["geox_surface_status"]},
+    {"name": "earth.seismic", "tools": ["geox_contrast_metabolize", "geox_extract_display_proxy", "geox_extract_native_trace", "geox_list_registered_sources", "geox_register_native_source", "geox_seismic_compute", "geox_seismic_ingest", "geox_seismic_interpret"]},
+    {"name": "earth.source", "tools": ["geox_source"]},
+    {"name": "earth.spatial", "tools": ["geox_map", "geox_spatial"]},
+    {"name": "earth.structural", "tools": ["geox_calibration_register_witness"]},
+    {"name": "earth.structure", "tools": ["geox_geomechanics", "geox_grid", "geox_resqml_io"]},
+    {"name": "earth.temporal", "tools": ["geox_temporal"]},
+    {"name": "earth.time", "tools": ["geox_deep_time"]},
+    {"name": "earth.well", "tools": ["geox_well", "geox_well_ingest", "geox_well_qc"]}
   ],
   "governance": {
     "constitution": "F1-F13 arifOS constitution",
