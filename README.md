@@ -62,7 +62,7 @@ truth_rule: live :8081/health + tools/list beat any static count in prose
 
 ## Where GEOX sits in the loop
 
-The federation loop is: human purpose, [arifOS](https://github.com/ariffazil/arifOS#how-the-federation-works) judges, [A-FORGE](https://github.com/ariffazil/A-FORGE#the-loop-with-arifos) executes, then [FRAME](https://github.com/ariffazil/FRAME#where-frame-sits-in-the-loop) and [CHRON](https://github.com/ariffazil/CHRON#where-chron-sits-in-the-loop) check what happened. GEOX supplies the earth evidence that goes into the proposal before arifOS judges it. It does not execute and it does not close the loop itself.
+The federation loop is: human purpose, [arifOS](https://github.com/ariffazil/arifOS#how-the-federation-works) judges, [A-FORGE](https://github.com/ariffazil/A-FORGE#the-loop-with-arifos) executes, then [FRAME](https://github.com/ariffazil/FRAME#where-frame-sits-in-the-loop) and [CHRON](https://chron.arif-fazil.com/) check what happened. GEOX supplies the earth evidence that goes into the proposal before arifOS judges it. It does not execute and it does not close the loop itself.
 
 Observed on the host, 2026-12-13 (`/health`): status `degraded`, cause `DEPENDENCY`. The registry check passes; the degradation comes from the kernel it depends on, which reported `degraded` with verdict `HOLD` at the same time. GEOX is not the failing part.
 
@@ -336,7 +336,7 @@ Each names one owner per gap and exits non-zero on a real defect.
 | Repo HEAD @audit | `d69a6374 2026-10-14` |
 | Public MCP | https://geox.arif-fazil.com/mcp |
 | Rollback | — |
-| Flow graph | [FEDERATION_MAP.md](https://github.com/ariffazil/AAA/blob/main/docs/FEDERATION_MAP.md) — peta semua organ + repo |
+| Flow graph | [FEDERATION_CONTRACT.md](https://github.com/ariffazil/arifOS/blob/main/FEDERATION_CONTRACT.md) section 4 authority chain and section 2 organ map (ratified, public). The older link to AAA's own map was not publicly readable (checked 2026-12-31). |
 <!-- FEDERATION-STANDARD v2026-10-15 END -->
 
 ---
@@ -406,7 +406,7 @@ At `tests/fixtures/copilot_prototypes/`: v3 (geometrical) → v4 (interpretation
 - [Security](SECURITY.md)
 - **GeoSOT post-forge**: `/root/AAA/specs/mcp-2026-07-28/GEOX-MCP-SOT-2026-09-29.md`
 
-Siblings: [arifOS](https://github.com/ariffazil/arifOS) (judge) · [A-FORGE](https://github.com/ariffazil/A-FORGE) (execution) · [WEALTH](https://github.com/ariffazil/WEALTH) (capital) · [WELL](https://github.com/ariffazil/WELL) (vitality) · [AAA](https://github.com/ariffazil/AAA) (attention) · [arifFlow](https://github.com/ariffazil/arifFlow) (receipts) · [HERMES](https://github.com/ariffazil/HERMES) (gateway) · [FRAME](https://github.com/ariffazil/FRAME) (observer). Contract: [FEDERATION_CONTRACT.md](./FEDERATION_CONTRACT.md).
+Siblings: [arifOS](https://github.com/ariffazil/arifOS) (judge) · [A-FORGE](https://github.com/ariffazil/A-FORGE) (execution) · [WEALTH](https://wealth.arif-fazil.com/) (capital, private repo) · [WELL](https://github.com/ariffazil/WELL) (vitality) · [AAA](https://aaa.arif-fazil.com/) (attention, private repo) · [arifFlow](https://github.com/ariffazil/arifFlow) (receipts) · [HERMES](https://hermes.arif-fazil.com/) (gateway, private repo) · [FRAME](https://github.com/ariffazil/FRAME) (observer). Contract: [FEDERATION_CONTRACT.md](./FEDERATION_CONTRACT.md).
 
 DITEMPA BUKAN DIBERI — Forged, Not Given.
 
