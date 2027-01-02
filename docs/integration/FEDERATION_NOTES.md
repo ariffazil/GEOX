@@ -35,7 +35,9 @@ geox_result = {
 ## What Needs Wiring
 - arifOS → GEOX bridge: replace SIMULATED return with live MCP client call
 - arifOS needs MCP SSE client to call GEOX (GEOX uses streamable-http, not SSE-only)
-- Auth: GEOX_SECRET_TOKEN deferred until external scale
+- Auth: strict fail-closed Bearer at `/mcp` (P0 security change, 2026-12-28) — `GEOX_SECRET_TOKEN` is REQUIRED;
+  unset ⇒ every `/mcp` request is 401. No unauthenticated path exists at the HTTP transport; anonymous
+  sessions exist only behind the token
 
 ## Active Hold
 - GEOX-BRIDGE-001: geox bridge still simulated; live MCP wiring pending

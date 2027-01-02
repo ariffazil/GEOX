@@ -60,6 +60,12 @@ class AuthorityRejection(Exception):
 
     Carries the audit-grade error envelope so the middleware can serialize
     it as a ``ToolError`` and the client receives machine-parseable JSON.
+
+    ``session_id`` / ``actor_id`` carry ONLY identity the gate validated
+    (``None`` when nothing was). Whatever the caller presented in its tool
+    arguments is preserved under ``claimed_session_id`` / ``claimed_actor_id``
+    so the audit trail stays complete — but a claim is never rendered as an
+    identity (a rejection receipt is evidence).
     """
 
     def __init__(
@@ -73,6 +79,8 @@ class AuthorityRejection(Exception):
         required_authority: str | None = None,
         session_authority: str | None = None,
         tool_name: str = "",
+        claimed_session_id: str | None = None,
+        claimed_actor_id: str | None = None,
     ) -> None:
         self.error_code = error_code
         self.http_status = http_status
@@ -82,6 +90,8 @@ class AuthorityRejection(Exception):
         self.required_authority = required_authority
         self.session_authority = session_authority
         self.tool_name = tool_name
+        self.claimed_session_id = claimed_session_id
+        self.claimed_actor_id = claimed_actor_id
         super().__init__(message)
 
     def to_envelope(self) -> dict[str, Any]:
@@ -93,6 +103,8 @@ class AuthorityRejection(Exception):
             "tool": self.tool_name,
             "session_id": self.session_id or "anonymous",
             "actor_id": self.actor_id or "anonymous",
+            "claimed_session_id": self.claimed_session_id or "anonymous",
+            "claimed_actor_id": self.claimed_actor_id or "anonymous",
             "required_authority": self.required_authority,
             "session_authority": self.session_authority,
             "gate": "P0-2 authority_gate (session_enforcement + registry.required_authority_for)",
@@ -263,19 +275,21 @@ def enforce_authority(
 
     if not result.ok:
         http_status = _http_status_for(result.error_code)
-        # Synthesize a session_id for the envelope when missing, so the
-        # audit trail always has a non-null value.
-        envelope_session = session_id or "anonymous"
-        envelope_actor = actor_id or result.actor or "anonymous"
+        # Nothing was validated on this path, so the receipt binds to NO
+        # identity. Whatever the caller PRESENTED is preserved under
+        # claimed_* so the audit trail stays complete — but a claim is never
+        # rendered under an identity field (a rejection receipt is evidence).
         raise AuthorityRejection(
             error_code=result.error_code or "SESSION_INVALID",
             http_status=http_status,
             message=result.error_message or "session validation failed",
-            session_id=envelope_session,
-            actor_id=envelope_actor,
+            session_id=None,
+            actor_id=None,
             required_authority=required,
             session_authority=result.authority,
             tool_name=tool_name,
+            claimed_session_id=session_id or "anonymous",
+            claimed_actor_id=actor_id or "anonymous",
         )
 
     # ── Defense-in-depth rank check ──
@@ -283,15 +297,23 @@ def enforce_authority(
     # is supplied; this re-check guards against future refactors that
     # might drop the argument silently.
     if _authority_rank(result.authority) < _authority_rank(required):
+        # Bind the receipt to the identity the gate VALIDATED: the session
+        # validate_session returned and the actor it verified. A
+        # server-minted anonymous session (auto_minted) verified no actor —
+        # its `actor` is the caller's raw claim — so it binds to none.
+        _bound_session = result.session or {}
+        _bound_actor = None if _bound_session.get("auto_minted") else result.actor
         raise AuthorityRejection(
             error_code="INSUFFICIENT_AUTHORITY",
             http_status=403,
             message=(f"session authority {result.authority!r} < required {required!r} for tool '{tool_name}'"),
-            session_id=session_id or "anonymous",
-            actor_id=actor_id or result.actor or "anonymous",
+            session_id=_bound_session.get("session_id"),
+            actor_id=_bound_actor,
             required_authority=required,
             session_authority=result.authority,
             tool_name=tool_name,
+            claimed_session_id=session_id or "anonymous",
+            claimed_actor_id=actor_id or "anonymous",
         )
 
     logger.info(

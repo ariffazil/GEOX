@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Changed
+- **Strict fail-closed Bearer authentication at `/mcp`** (`McpAuthMiddleware`, original stack position kept).
+  A missing `Authorization` header is now `401`; when `GEOX_SECRET_TOKEN` is unset, every request to `/mcp`
+  is `401` until a token is configured. `OPTIONS` preflight, non-`/mcp` paths and the stdio transport are
+  unchanged. **Operator prerequisite:** set `GEOX_SECRET_TOKEN` before exposing `/mcp`; deploy tooling that
+  calls `/mcp` without a Bearer header now fails closed.
+### Security
+- The `Mcp-Session-Id` transport header is the only source of an effective session id. Both
+  Bearer→session-id fallbacks were removed, and `ANON-` was dropped from the trusted header prefixes
+  (`act_v1.` and `SEAL-` only).
+- A caller-supplied `ANON-*` session id (header or tool argument) is never trusted as identity: the server
+  always mints a fresh anonymous id and preserves the caller's claim as `claimed_session_id` (UNVERIFIED,
+  audit only; `None` when nothing was claimed). Anonymous rate limiting keeps its pre-change bucket key, and
+  the anonymous actor label no longer defaults to a hard-coded person handle.
+### Removed
+- The stdio-mode detection heuristic in the HTTP server (a non-tty stdin without `--host`/`--port` used to
+  disable authentication with a `stdio-bypass` token). The stdio transport never builds the ASGI app and
+  needs no heuristic.
+
 ## [v2026.05.01] - 2026-05-01
 ### Added
 - **Temporal Earth Dating**: Rebranded versioning to reflect aging earth date (2026.05.01).

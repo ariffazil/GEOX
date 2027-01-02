@@ -6,7 +6,10 @@ DITEMPA BUKAN DIBERI — Forged, Not Given
 Single canonical entrypoint for GEOX MCP server.
 Composed from domain servers (witness, paleoscan, claims) via mcp.mount().
 Resources and prompts live in geox_mcp.resources and geox_mcp.prompts.
-Fail-closed GEOX_SECRET_TOKEN authentication.
+Fail-closed GEOX_SECRET_TOKEN authentication on the HTTP transport: every request to
+/mcp is rejected with 401 unless it presents the configured Bearer token (an absent
+Authorization header is 401 — there is no anonymous pass-through), and when the token
+is unset no request can authenticate. The stdio transport is unaffected.
 
 Transport modes:
   --transport http   streamable-http via uvicorn (default, port 8081, systemd)
@@ -26,11 +29,11 @@ except ImportError:
 
 import argparse
 import asyncio
+import hmac
 import json
 import logging
 import os
 import subprocess
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -310,19 +313,16 @@ def _geox_annotations(tool_name: str) -> dict[str, Any]:
     return base
 
 
-# FAIL-CLOSED AUTH (F1 Amanah) — only enforced for remote HTTP, not local stdio
+# FAIL-CLOSED AUTH (F1 Amanah) — enforced by McpAuthMiddleware on the HTTP transport.
+# The stdio transport never builds the ASGI app (create_app() runs only on the HTTP
+# branch of main()), so no transport guess is needed: an unset token simply means no
+# Bearer credential can ever be valid over HTTP.
 GEOX_SECRET_TOKEN = os.getenv("GEOX_SECRET_TOKEN", os.getenv("FASTMCP_INSPECT_TOKEN", ""))
 if not GEOX_SECRET_TOKEN:
-    _is_stdio = not sys.stdin.isatty() and not any(s in " ".join(sys.argv).lower() for s in ("--host", "--port", "http", "808"))
-    if _is_stdio:
-        logger.info("F1 inspection bypass: stdio mode detected — no token required for local use")
-        GEOX_SECRET_TOKEN = "stdio-bypass"
-    else:
-        logger.warning(
-            "F1_AMANAH: GEOX_SECRET_TOKEN not set. Remote HTTP requests will be rejected, "
-            "but local stdio/FileTransport is still usable."
-        )
-        GEOX_SECRET_TOKEN = ""
+    logger.warning(
+        "F1_AMANAH: GEOX_SECRET_TOKEN not set. Fail-closed: every HTTP /mcp request is "
+        "rejected with 401 until a token is configured. Local stdio transport is unaffected."
+    )
 
 
 # ─── Git SHA version (K8: no silent version drift) ───────────────────────────
@@ -2785,23 +2785,29 @@ class McpAuthMiddleware(BaseHTTPMiddleware):
     """Validate Bearer token on every MCP HTTP request — MCP spec 2025-06-18 §Security.
 
     Spec: servers MUST validate credentials on every request.
-    Returns HTTP 401 if Authorization header is missing or invalid.
-    Skips OPTIONS (CORS preflight) and all non-/mcp paths.
-    Token must equal GEOX_SECRET_TOKEN env var (fail-closed if unset in HTTP mode).
+    Fail-closed: a request is rejected with 401 unless its Authorization header equals
+    ``Bearer <GEOX_SECRET_TOKEN>`` (constant-time compare on bytes). An ABSENT
+    Authorization header is also 401 — there is no anonymous pass-through at this layer
+    and no session is minted for an unauthenticated caller. When the token is unset no
+    credential can match, so every request is 401 (HTTP stays closed until configured).
+    Skips OPTIONS (CORS preflight) and all non-/mcp paths. The stdio transport never
+    builds this ASGI app, so it is unaffected.
     """
 
     async def dispatch(self, request: Request, call_next):
         # Bypass: CORS preflight, non-MCP paths
         if request.method == "OPTIONS" or not request.url.path.startswith("/mcp"):
             return await call_next(request)
-        # Bypass: token not configured (stdio mode or dev env)
-        if not GEOX_SECRET_TOKEN or GEOX_SECRET_TOKEN == "stdio-bypass":
-            return await call_next(request)
+        # Every request must present the configured credential; an absent header is 401
+        # like any other non-matching credential (no anonymous pass-through, no session).
+        # Compare bytes in constant time: a str compare_digest raises TypeError on
+        # non-ASCII header values (latin-1 decoded). The unset-token guard is first so
+        # an empty token can never equal "Bearer ".
         auth = request.headers.get("authorization", "")
         expected = f"Bearer {GEOX_SECRET_TOKEN}"
-        if auth != expected:
+        if not GEOX_SECRET_TOKEN or not hmac.compare_digest(auth.encode("utf-8"), expected.encode("utf-8")):
             logger.warning(
-                "MCP_AUTH_401: missing/invalid Bearer token — path=%s method=%s",
+                "MCP_AUTH_401: invalid Bearer token — path=%s method=%s",
                 request.url.path,
                 request.method,
             )
@@ -2836,6 +2842,10 @@ class McpSessionGuardMiddleware(BaseHTTPMiddleware):
     read-tier execution to pass through to McpStatelessEraMiddleware, which bridges
     them safely without connection aborts or authority leaks. Only reject unrecognized
     methods or invalid traffic with a complete 400 JSON-RPC response.
+
+    P0 fail-closed auth (2026-12-28): the session id is read ONLY from the
+    Mcp-Session-Id header. A Bearer credential is never reframed as a session id —
+    HTTP credentials are validated by McpAuthMiddleware alone.
     Disable: GEOX_SESSION_GUARD=0.
     """
 
@@ -2876,11 +2886,9 @@ class McpSessionGuardMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         method = msg.get("method") or ""
+        # Session id comes ONLY from the Mcp-Session-Id header. A Bearer is a
+        # credential, never a session id (P0 fail-closed auth, 2026-12-28).
         sid = request.headers.get("mcp-session-id") or request.headers.get("Mcp-Session-Id") or ""
-        if not sid:
-            auth_hdr = request.headers.get("authorization") or request.headers.get("Authorization") or ""
-            if auth_hdr.lower().startswith("bearer "):
-                sid = auth_hdr.split(" ", 1)[1].strip()
 
         # Fail-closed if session id is malformed or forged
         if sid:
@@ -2949,11 +2957,9 @@ class McpLifecycleMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         method = msg.get("method") or ""
+        # Session id comes ONLY from the Mcp-Session-Id header. A Bearer is a
+        # credential, never a session id (P0 fail-closed auth, 2026-12-28).
         sid = request.headers.get("mcp-session-id") or request.headers.get("Mcp-Session-Id") or ""
-        if not sid:
-            auth_hdr = request.headers.get("authorization") or request.headers.get("Authorization") or ""
-            if auth_hdr.lower().startswith("bearer "):
-                sid = auth_hdr.split(" ", 1)[1].strip()
 
         # Fail-closed if session id is malformed or forged
         if sid:
@@ -4551,8 +4557,14 @@ def create_app():
     # Middleware fires before routing, so scope.path="/mcp" becomes "/mcp/" transparently.
     app.add_middleware(_McpSlashRewriteMiddleware)
     app.add_middleware(EarthAnchorMiddleware)
-    # MCP spec compliance middlewares — outermost to innermost:
-    #   OriginValidation → McpAuth → McpProtocolVersion → EarthAnchor → SlashRewrite → routes
+    # MCP spec compliance middlewares — request flow (outermost → innermost; Starlette
+    # runs the last-added middleware first):
+    #   SessionGuard → AcceptNegotiation → OriginValidation → McpAuth →
+    #   CacheableList → ProtocolVersion → Lifecycle → EarthAnchor → SlashRewrite → routes
+    # F2 (2026-12-28, P0 fail-closed auth): McpAuth keeps its original stack position.
+    # A presented invalid Bearer on /mcp* is answered 401 (constant-time compare;
+    # fail-closed when the token is unset). A Bearer is a credential, never a session
+    # id — the session guard and lifecycle gate read ONLY the Mcp-Session-Id header.
     app.add_middleware(McpLifecycleMiddleware)  # Phase A1: init → initialized → tools/call
     app.add_middleware(McpProtocolVersionMiddleware)  # MCP spec §Transport: version header (incl. G0.7 ratchet)
     app.add_middleware(_CacheableListResponseMiddleware)  # 2026-07-28 cacheable list (SEP-2549)

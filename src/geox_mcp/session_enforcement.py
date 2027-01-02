@@ -370,13 +370,19 @@ def validate_session(
 ) -> ValidationResult:
     """Validate a session_id + actor_id pair.
 
-    Strategy (fast path first):
-      1. If session_id is an SCT → verify signature/claims through arifOS
-      2. If session_id is a SEAL-* string → basic format validation
-      3. Reject: empty, anonymous, malformed
+    Strategy (ONE ANSWER · trust rule tightened 2026-12-28, P0 follow-on C3):
+      0. tool_name present → required authority resolved through the shared resolver
+      1. Empty/None session_id → anonymous when GEOX_ALLOW_ANON=1, else P0_IDENTITY_PROPAGATION HOLD
+      2. act_v1.*/sct_v1.* → verified through arifOS (fail-closed on transport error)
+      3. SEAL-* → kernel-verified (never format-trusted)
+      4. ANON-* / __auto_mint__ → ALWAYS re-minted server-side. A caller-supplied ANON-* claim is
+         never trusted as identity; it is preserved UNVERIFIED as session["claimed_session_id"]
+         (audit only). Anonymous callers get no id continuity.
+      5. Anything else → rejected (malformed / unrecognised)
 
     Args:
-        session_id: The session token (SCT or SEAL-* ID).
+        session_id: The session token (act_v1./sct_v1. SCT, SEAL-* ID, or an anonymous
+            ANON-* / __auto_mint__ marker — the latter is re-minted, never trusted).
         actor_id:    The claimed actor.
         required_authority: minimum authority level (default OBSERVE_ONLY).
 
@@ -410,7 +416,7 @@ def validate_session(
         anon_id = f"ANON-{uuid.uuid4().hex[:16]}"
         result = ValidationResult(
             ok=True,
-            actor=actor_id or "arif-fazil",
+            actor=actor_id or "anon",
             authority="OBSERVE_ONLY",
             session={"type": "anon", "session_id": anon_id, "auto_minted": True},
         )
@@ -616,17 +622,40 @@ def validate_session(
     if session_id.startswith("ANON-") or session_id == "__auto_mint__":
         import uuid
 
-        anon_id = session_id if session_id.startswith("ANON-") else f"ANON-{uuid.uuid4().hex[:16]}"
+        # Trust rule (2026-12-28 · P0 follow-on C3): an anonymous identity is minted by the
+        # server, never asserted by a caller. Until now a caller-supplied "ANON-*" value was
+        # carried through as the effective session id, so any client could forge a stable
+        # anonymous identity of its own choosing. The claim is now preserved UNVERIFIED for
+        # audit only; the effective id is always a fresh server mint.
+        claimed_session_id = session_id if session_id.startswith("ANON-") else None
+        anon_id = f"ANON-{uuid.uuid4().hex[:16]}"
+        # Rate-limit BUCKET only (pre-change key semantics kept): the caller's claim when one
+        # was supplied, else the fresh mint. A caller that reuses a claim shares one bucket
+        # (limited, as before); one that rotates claims gets fresh buckets exactly as before.
+        # Keying on the fresh mint alone would silently disable anon rate limiting entirely.
+        rate_limit_key = claimed_session_id or anon_id
+        if claimed_session_id is not None:
+            logger.warning(
+                "ANON_REMINT: caller-claimed session %s is UNVERIFIED and was NOT trusted; effective=%s actor=%s",
+                claimed_session_id,
+                anon_id,
+                actor_id,
+            )
         result = ValidationResult(
             ok=True,
             actor=actor_id or "anon",
             authority="OBSERVE_ONLY",
-            session={"type": "anon", "session_id": anon_id, "auto_minted": True},
+            session={
+                "type": "anon",
+                "session_id": anon_id,
+                "auto_minted": True,
+                "claimed_session_id": claimed_session_id,
+            },
         )
         # ── Rate limit check for anon sessions ──────────────────────
         from geox_mcp.rate_limiter import rate_limiter
 
-        if not rate_limiter.check(anon_id, "anon"):
+        if not rate_limiter.check(rate_limit_key, "anon"):
             return ValidationResult(
                 ok=False,
                 error_code="RATE_LIMITED",

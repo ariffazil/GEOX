@@ -730,24 +730,33 @@ class GeoxGovernanceMiddleware(Middleware):
         else:
             arguments = raw_arguments
 
-        # ── HTTP-level auto-mint (2026-08-10) ────────────────────────────
-        # External clients with no Mcp-Session-Id header must not be
-        # rejected by FastMCP transport / downstream validators. Mint an
-        # ANON-xxx session at the middleware layer and inject it into
-        # headers + arguments so every downstream gate sees a session.
+        # ── HTTP-level auto-mint (2026-08-10 · trust rule tightened 2026-12-28, P0 follow-on C2) ──
+        # A caller that reaches a tool without a GEOX-recognised session must still be
+        # classified by the downstream gates (anonymous, OBSERVE_ONLY) instead of crashing.
+        # This block mints an ANON-* id and injects it into `arguments` so every GEOX
+        # validator sees a session. The transport header itself is left to
+        # `_ensure_session_header` (FastMCP transport keeps its own uuid4().hex session).
         #
-        # NOTE: FastMCP-issued session IDs (raw hex) are NOT in
-        # GEOX-recognized format (SCT/SEAL/ANON). When we detect a
-        # header SID that isn't GEOX-valid, we mint a fresh ANON-* for
-        # the arguments (preserving the header SID for FastMCP transport).
+        # Trust rule: only a kernel-verifiable prefix (act_v1. / SEAL-) is carried from the
+        # transport header into the arguments. Anything else — FastMCP's own uuid4().hex
+        # transport session or an unrecognised string — gets a server-minted ANON-*.
+        # "ANON-" is NOT trusted from the header: an anonymous identity is minted by the
+        # server, never asserted by a caller. On HTTP the FastMCP transport already refuses
+        # any non-uuid4 session header (404 "Session not found") before tool code runs, so
+        # dropping it here is defense-in-depth. The reachable forgery path — a caller-
+        # supplied session_id in tool ARGUMENTS — is handled by
+        # session_enforcement.validate_session (PATH 4 re-mints; claim kept UNVERIFIED).
         try:
             fctx = context.fastmcp_context
             rc = getattr(fctx, "request_context", None) if fctx else None
             req = getattr(rc, "request", None) if rc else None
             headers = getattr(req, "headers", {}) or {}
+            # Capture the header BEFORE _ensure_session_header() can mint one, so a
+            # server mint is never misread as a caller claim.
+            caller_hdr_sid = headers.get("mcp-session-id") or headers.get("Mcp-Session-Id")
             hdr_sid = _ensure_session_header(headers, tool_name)
             # Decide the effective SID for GEOX validators
-            _GEOX_PREFIXES = ("act_v1.", "SEAL-", "ANON-")
+            _GEOX_PREFIXES = ("act_v1.", "SEAL-")
             if hdr_sid and any(hdr_sid.startswith(p) for p in _GEOX_PREFIXES):
                 effective_sid = hdr_sid
             else:
@@ -758,6 +767,15 @@ class GeoxGovernanceMiddleware(Middleware):
                 arguments["session_id"] = effective_sid
             if "actor_id" not in arguments:
                 arguments["actor_id"] = "auto-anon"
+            if caller_hdr_sid and str(caller_hdr_sid).startswith("ANON-"):
+                # Audit (F11): a caller-asserted anonymous identity was replaced by a
+                # server-minted one. The claim is UNVERIFIED and is never used downstream.
+                logger.warning(
+                    "AUTO_MINT: caller-claimed header session %s is UNVERIFIED and was NOT trusted; effective=%s tool=%s",
+                    caller_hdr_sid,
+                    effective_sid,
+                    tool_name,
+                )
             logger.debug(
                 "AUTO_MINT: hdr=%s effective=%s tool=%s",
                 hdr_sid,
@@ -781,15 +799,19 @@ class GeoxGovernanceMiddleware(Middleware):
 
             enforce_authority(tool_name=tool_name, arguments=arguments)
         except AuthorityRejection as _auth_rej:
-            envelope = _auth_rej.to_envelope()
-            envelope["gate"] = f"P0-2 gateway authority (http {_auth_rej.http_status})"
+            # session_id / actor_id = the identity the gate BOUND (none →
+            # "anonymous"). claimed_* = what the caller PRESENTED, preserved
+            # UNVERIFIED for audit. A claim is never rendered as an identity:
+            # a rejection receipt is evidence.
             logger.warning(
-                "AUTH_GATE: blocked tool=%s error=%s http=%d session=%s actor=%s",
+                "AUTH_GATE: blocked tool=%s error=%s http=%d session=%s actor=%s claimed_session=%s claimed_actor=%s",
                 tool_name,
                 _auth_rej.error_code,
                 _auth_rej.http_status,
                 _auth_rej.session_id or "anonymous",
                 _auth_rej.actor_id or "anonymous",
+                _auth_rej.claimed_session_id or "anonymous",
+                _auth_rej.claimed_actor_id or "anonymous",
             )
             raise ToolError(
                 json.dumps(
@@ -804,8 +826,10 @@ class GeoxGovernanceMiddleware(Middleware):
                             f"'{tool_name}' is {_auth_rej.required_authority}."
                         ),
                         "http_status": _auth_rej.http_status,
-                        "session_id": _auth_rej.session_id,
-                        "actor_id": _auth_rej.actor_id,
+                        "session_id": _auth_rej.session_id or "anonymous",
+                        "actor_id": _auth_rej.actor_id or "anonymous",
+                        "claimed_session_id": _auth_rej.claimed_session_id or "anonymous",
+                        "claimed_actor_id": _auth_rej.claimed_actor_id or "anonymous",
                         "required_authority": _auth_rej.required_authority,
                         "session_authority": _auth_rej.session_authority,
                     }

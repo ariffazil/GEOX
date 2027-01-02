@@ -13,15 +13,25 @@ from __future__ import annotations
 import json
 import pytest
 from starlette.testclient import TestClient
-from geox_mcp.server import create_app
+import geox_mcp.server as geox_server
 from geox_mcp.registry import CANONICAL_PUBLIC_TOOLS
 
 
 @pytest.fixture(scope="module")
 def client():
-    app = create_app()
-    with TestClient(app) as test_client:
-        yield test_client
+    # HTTP /mcp is strict fail-closed: every request must present the configured Bearer
+    # token (an absent Authorization header is 401; there is no anonymous pass-through).
+    # These are session-LESS interop tests, not unauthenticated ones — so configure a test
+    # token and send it on every request.
+    mp = pytest.MonkeyPatch()
+    mp.setattr(geox_server, "GEOX_SECRET_TOKEN", "unit-test-secret-token")
+    try:
+        app = geox_server.create_app()
+        with TestClient(app) as test_client:
+            test_client.headers.update({"Authorization": "Bearer unit-test-secret-token"})
+            yield test_client
+    finally:
+        mp.undo()
 
 
 def test_initialize_without_session(client):
