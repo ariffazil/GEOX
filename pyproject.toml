@@ -40,9 +40,9 @@ classifiers = [
 
 # Slim Core (<10 pure/wheel deps — Phase C target: <30s cold uvx install)
 # Heavy C++/Fortran/GDAL/LLVM packages moved to [project.optional-dependencies].
-# fastmcp==4.1.4 pin preserved (888 HOLD on prod fastmcp re-pin).
+# fastmcp==4.2.12 — security re-pin 2026-12-30 (FastMCP advisories <4.2.11 / 4.2.11). Approved by Arif (888).
 dependencies = [
-    "fastmcp[apps,tasks]==4.1.4",
+    "fastmcp[apps,tasks]==4.2.12",
     "pydantic>=2.13.4",
     "numpy>=2.0,<2.4.7",
     "scipy>=1.17.1",
@@ -113,7 +113,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "ruff>=0.16.1",
     "mypy>=2.1.0",
-    "fastmcp[apps,tasks]>=3.4.2,<5.0",
+    "fastmcp[apps,tasks]>=4.2.12,<5.0",
     "hypothesis>=6.165.5",
 ]
 pinn = [
