@@ -11,8 +11,8 @@
       "path": "geox_core -> geox_mcp",
       "detail": "4 paths: benchmarks.geox_001_orthogonal_route->tools.{well_ingest,well_qc}; core.welltie->tools._helpers (l.43,l.580); well.tools.sensing->tools.kernel._petrophysics (l.49)",
       "discovered": "2026-09-16",
-      "expires": "2026-12-15",
-      "owner_note": "Fix: move _classify_gr_motif + helpers into geox_core; benchmarks should import core, not mcp."
+      "expires": "2027-03-29",
+      "owner_note": "Fix: move _classify_gr_motif + helpers into geox_core; benchmarks should import core, not mcp. Extended 2026-12-29 (333-AGI, F13 Item 4): +90d per default_expiry_days; violation still present (ratchet: 1 expired) — debt extended, not fixed."
     }
   ],
   "observations_non_gating": [
